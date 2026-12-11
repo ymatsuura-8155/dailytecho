@@ -999,18 +999,71 @@
     .fb-text-area {
       width: 100%;
       height: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
       border: none;
       background: transparent;
       color: var(--text-primary);
       font-family: inherit;
       font-size: var(--card-font-size, var(--freeboard-font-size));
-      line-height: 1.55;
+      line-height: var(--card-line-height, 1.55);
       resize: none;
       outline: none;
       padding: 0;
       margin: 0;
       overflow: hidden;
       cursor: grab;
+    }
+
+    .fb-text-area:focus {
+      cursor: text;
+    }
+
+    .fb-checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      height: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      font-size: var(--card-font-size, var(--freeboard-font-size));
+    }
+
+    .fb-check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .fb-check-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: inherit;
+      outline: none;
+      padding: 1px 2px;
+    }
+
+    .fb-check-input:focus {
+      border-bottom-color: var(--border-strong);
+    }
+
+    .fb-check-row.is-done .fb-check-input {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .fb-check-add {
+      margin-top: 2px;
+      align-self: flex-start;
+      font-size: 11px;
+      flex-shrink: 0;
     }
 
     .fb-text-area:focus {
@@ -2745,25 +2798,52 @@
         fitCardFont(cardEl) {
           if (!cardEl) return;
           const fbCfg = state.settings.freeboardFont;
-          const maxSize = fbCfg.mode === 'manual' ? fbCfg.size : 16;
-          const minSize = 9;
+          const maxSize = fbCfg.mode === 'manual' ? fbCfg.size : 18;
+          const minSize = 6;
 
           const ta = cardEl.querySelector('.fb-text-area');
           const cl = cardEl.querySelector('.fb-checklist');
           const target = ta || cl;
           if (!target) return;
 
-          if (fbCfg.mode === 'manual') {
-            cardEl.style.setProperty('--card-font-size', `${fbCfg.size}px`);
+          const availH = target.clientHeight;
+          const availW = target.clientWidth;
+          if (availH <= 0 || availW <= 0) return;
+
+          const applySize = (px) => {
+            const rounded = Math.round(px * 2) / 2;
+            cardEl.style.setProperty('--card-font-size', `${rounded}px`);
+            cardEl.style.setProperty('--card-line-height', rounded < 11 ? '1.35' : '1.55');
+          };
+
+          // Empty text area uses target max size directly
+          if (ta && !ta.value.trim()) {
+            applySize(maxSize);
             return;
           }
 
-          let size = maxSize;
-          cardEl.style.setProperty('--card-font-size', `${size}px`);
-          while (size > minSize && target.scrollHeight > target.clientHeight + 2) {
-            size -= 1;
-            cardEl.style.setProperty('--card-font-size', `${size}px`);
+          const fits = (px) => {
+            applySize(px);
+            return target.scrollHeight <= target.clientHeight + 1 && target.scrollWidth <= target.clientWidth + 1;
+          };
+
+          if (fits(maxSize)) return;
+          if (!fits(minSize)) return;
+
+          // Binary search for the largest font size (0.5px precision) that fits inside the card
+          let low = minSize;
+          let high = maxSize;
+          let best = minSize;
+          for (let i = 0; i < 8; i++) {
+            const mid = (low + high) / 2;
+            if (fits(mid)) {
+              best = mid;
+              low = mid;
+            } else {
+              high = mid;
+            }
           }
+          applySize(best);
         },
 
         recalculate(scope = 'both') {
@@ -3363,8 +3443,8 @@
           const origH = block.h;
 
           const onMove = (ev) => {
-            const nw = Math.max(140, Math.round(origW + (ev.clientX - startX)));
-            const nh = Math.max(84, Math.round(origH + (ev.clientY - startY)));
+            const nw = Math.max(110, Math.round(origW + (ev.clientX - startX)));
+            const nh = Math.max(64, Math.round(origH + (ev.clientY - startY)));
             block.w = nw;
             block.h = nh;
             cardEl.style.width = `${nw}px`;
