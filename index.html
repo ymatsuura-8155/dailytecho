@@ -1,0 +1,4330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1日1ページ手帳</title>
+  <style>
+    /* ==================== DESIGN TOKENS ==================== */
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F7F7F7;
+      --bg-hover: #F0F0F0;
+      --bg-event: #F4F5F7;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --text-muted: #999999;
+      --border-color: #E5E5E5;
+      --border-strong: #CCCCCC;
+      --axis-color: #444444;
+      --grid-dot: #E2E2E2;
+      --event-accent: #777777;
+      --status-ok: #4A7C59;
+      --status-warn: #9A6B2F;
+      --status-err: #A33B3B;
+
+      --radius-sheet: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --shadow-subtle: 0 4px 16px rgba(0, 0, 0, 0.06);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      --timeline-font-size: 12px;
+      --freeboard-font-size: 14px;
+      --timeline-hour-height: 36px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==================== APP SHELL & PAPER SHEET ==================== */
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      padding: clamp(4px, 1vw, 12px);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    .paper-sheet {
+      width: 100%;
+      max-width: 1600px;
+      height: 100%;
+      background-color: var(--bg-page);
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sheet);
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ==================== BUTTONS & CONTROLS ==================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 9px;
+      min-height: 28px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: rgba(255, 255, 255, 0.92);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      background-color: var(--border-color);
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--bg-hover);
+      border-color: transparent;
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background-color: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: #4A4A4A;
+      border-color: #4A4A4A;
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      min-height: 24px;
+      padding: 2px 7px;
+      font-size: 11px;
+    }
+
+    .btn.is-active-tool {
+      background-color: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    /* ==================== HEADER ==================== */
+    .app-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(255, 255, 255, 0.88);
+      position: relative;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .date-picker-btn {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 4px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .date-picker-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-color);
+    }
+
+    .date-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .save-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-left: 6px;
+      white-space: nowrap;
+    }
+
+    .save-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--status-ok);
+      flex-shrink: 0;
+    }
+
+    .save-status.is-dirty .save-dot { background-color: var(--status-warn); }
+    .save-status.is-error .save-dot { background-color: var(--status-err); }
+
+    .folder-badge {
+      font-size: 11px;
+      color: var(--status-ok);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Dropdown & Calendar Popup */
+    .dropdown-wrap {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      min-width: 150px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-subtle);
+      padding: 4px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+
+    .dropdown-menu.open {
+      display: flex;
+    }
+
+    .dropdown-menu button {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+    }
+
+    .calendar-popup {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 12px;
+      width: 268px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-subtle);
+      padding: 12px;
+      display: none;
+      z-index: 60;
+    }
+
+    .calendar-popup.open {
+      display: block;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .cal-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cal-weekdays, .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+    }
+
+    .cal-weekdays span {
+      font-size: 10px;
+      color: var(--text-muted);
+      padding: 2px 0 4px;
+    }
+
+    .cal-day {
+      position: relative;
+      height: 32px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .cal-day:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .cal-day.is-other-month {
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+
+    .cal-day.is-today {
+      border-color: var(--border-strong);
+      font-weight: 700;
+    }
+
+    .cal-day.is-selected {
+      background-color: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    .cal-day-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: var(--event-accent);
+      margin-top: 1px;
+    }
+
+    .cal-day.is-selected .cal-day-dot {
+      background-color: #FFFFFF;
+    }
+
+    /* ==================== STRICT 1:2 TWO-PANE BODY ==================== */
+    .notebook-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .pane-timeline {
+      width: 33.3%;
+      max-width: 33.3%;
+      flex: 0 0 33.3%;
+      min-width: 0;
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      background-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .pane-freeboard {
+      flex: 1 1 66.7%;
+      min-width: 66.7%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ==================== PANE HEADERS & FONT CONTROLS ==================== */
+    .pane-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(255, 255, 255, 0.78);
+      flex-wrap: wrap;
+    }
+
+    .pane-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .font-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      padding: 1px;
+      background-color: var(--bg-hover);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .mode-pill button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mode-pill button.active {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .font-manual-wrap {
+      display: none;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .font-manual-wrap.visible {
+      display: inline-flex;
+    }
+
+    .font-preset-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .font-preset-btn:hover, .font-preset-btn.active {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background-color: var(--bg-hover);
+    }
+
+    .font-slider {
+      width: 56px;
+      accent-color: var(--axis-color);
+      cursor: pointer;
+    }
+
+    .font-px-readout {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    /* ==================== LEFT PANE: TODO AREA ==================== */
+    .todo-section {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(255, 255, 255, 0.6);
+      max-height: 30%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .todo-input-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .todo-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 4px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: rgba(255, 255, 255, 0.9);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--timeline-font-size);
+      outline: none;
+    }
+
+    .todo-input:focus {
+      border-color: var(--border-strong);
+    }
+
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: var(--timeline-font-size);
+    }
+
+    .todo-item:hover {
+      background-color: rgba(240, 240, 240, 0.6);
+    }
+
+    .todo-checkbox {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--axis-color);
+      cursor: pointer;
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    .todo-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .todo-item.is-done .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .todo-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0 4px;
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity 0.12s ease, color 0.12s ease;
+    }
+
+    .todo-item:hover .todo-del-btn, .todo-del-btn:focus {
+      opacity: 1;
+    }
+
+    .todo-del-btn:hover {
+      color: var(--status-err);
+    }
+
+    /* ==================== LEFT PANE: VERTICAL TIMELINE ==================== */
+    .timeline-toolbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .timeline-sub-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .timeline-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 6px 8px 10px 6px;
+      position: relative;
+    }
+
+    .timeline-canvas {
+      position: relative;
+      width: 100%;
+      height: calc(var(--timeline-hour-height) * 18);
+      min-height: 320px;
+    }
+
+    .timeline-axis-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 42px;
+      width: 1px;
+      background-color: var(--axis-color);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .timeline-hour-row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: var(--timeline-hour-height);
+      cursor: pointer;
+    }
+
+    .timeline-hour-row:hover {
+      background-color: rgba(240, 240, 240, 0.35);
+    }
+
+    .timeline-hour-label {
+      position: absolute;
+      left: 0;
+      top: -6px;
+      width: 36px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .timeline-hour-tick {
+      position: absolute;
+      left: 39px;
+      top: 0;
+      width: 7px;
+      height: 1px;
+      background-color: var(--axis-color);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .timeline-hour-guide {
+      position: absolute;
+      left: 48px;
+      right: 0;
+      top: 0;
+      height: 1px;
+      border-top: 1px dashed rgba(229, 229, 229, 0.85);
+      pointer-events: none;
+    }
+
+    .timeline-events-layer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50px;
+      right: 2px;
+      pointer-events: none;
+    }
+
+    .timeline-event-card {
+      position: absolute;
+      background-color: var(--bg-event);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--event-accent);
+      border-radius: var(--radius-sm);
+      padding: 2px 6px;
+      overflow: hidden;
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .timeline-event-card:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+      border-left-color: var(--axis-color);
+      z-index: 10;
+    }
+
+    .timeline-event-card.is-compact {
+      flex-direction: row;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 5px;
+    }
+
+    .event-time {
+      font-family: var(--font-mono);
+      font-size: calc(var(--timeline-font-size) * 0.84);
+      color: var(--text-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .event-title {
+      font-size: var(--timeline-font-size);
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .event-desc {
+      font-size: calc(var(--timeline-font-size) * 0.86);
+      color: var(--text-secondary);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .timeline-empty-guide {
+      position: absolute;
+      top: 22%;
+      left: 56px;
+      right: 12px;
+      padding: 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: rgba(255, 255, 255, 0.86);
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 11px;
+      z-index: 5;
+    }
+
+    .timeline-empty-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ==================== RIGHT PANE: FREEBOARD ==================== */
+    .freeboard-toolbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: rgba(255, 255, 255, 0.65);
+      flex-wrap: wrap;
+    }
+
+    .freeboard-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+    }
+
+    .freeboard-board {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 100%;
+      min-height: 100%;
+    }
+
+    .freeboard-empty-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.8;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .freeboard-blocks {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    /* Card-to-Card Connector Lines (SVG Layer) */
+    .freeboard-links-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .fb-conn-group {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .fb-conn-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 14;
+      stroke-linecap: round;
+    }
+
+    .fb-conn-line {
+      fill: none;
+      stroke: var(--event-accent);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      transition: stroke 0.12s ease, stroke-width 0.12s ease;
+    }
+
+    .fb-conn-group:hover .fb-conn-line,
+    .fb-conn-group.is-selected .fb-conn-line {
+      stroke: var(--text-primary);
+      stroke-width: 2;
+    }
+
+    .fb-conn-preview {
+      fill: none;
+      stroke: var(--text-muted);
+      stroke-width: 1.4;
+      stroke-dasharray: 4 4;
+      pointer-events: none;
+    }
+
+    .freeboard-board.is-connect-mode .fb-card {
+      cursor: crosshair;
+    }
+
+    .freeboard-board.is-connect-mode .fb-card:hover {
+      border-color: var(--axis-color);
+    }
+
+    .fb-card.is-connect-source {
+      border-style: dashed;
+      border-color: var(--axis-color);
+      box-shadow: 0 0 0 2px rgba(68, 68, 68, 0.08);
+    }
+
+    .connect-style-pill {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      padding: 1px;
+      background-color: var(--bg-hover);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .connect-style-pill.visible {
+      display: inline-flex;
+    }
+
+    .connect-style-pill button {
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .connect-style-pill button.active {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .fb-conn-popover {
+      position: absolute;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 4px;
+      background-color: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-subtle);
+      transform: translate(-50%, -120%);
+    }
+
+    .fb-conn-popover.open {
+      display: inline-flex;
+    }
+
+    /* Freeboard Cards (No Header Bar, Hover-only Light Gray Border, Margin-Draggable) */
+    .fb-card {
+      position: absolute;
+      background-color: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      cursor: grab;
+      touch-action: none;
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .fb-card:hover {
+      background-color: rgba(255, 255, 255, 0.92);
+      border-color: #D4D4D4;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .fb-card.is-dragging,
+    .fb-card.is-resizing,
+    .fb-card:focus-within {
+      background-color: rgba(255, 255, 255, 0.94);
+      border-color: #C8C8C8;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .fb-card.is-dragging {
+      cursor: grabbing;
+    }
+
+    .fb-card-tools {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      background-color: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+      z-index: 6;
+    }
+
+    .fb-card:hover .fb-card-tools,
+    .fb-card:focus-within .fb-card-tools {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .fb-drag-handle {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: grab;
+      border-radius: 4px;
+      touch-action: none;
+    }
+
+    .fb-drag-handle:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .fb-card-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .fb-text-area {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--card-font-size, var(--freeboard-font-size));
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+      padding: 0;
+      margin: 0;
+      overflow: hidden;
+      cursor: grab;
+    }
+
+    .fb-text-area:focus {
+      cursor: text;
+    }
+
+    .fb-checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      height: 100%;
+      overflow: hidden;
+      font-size: var(--card-font-size, var(--freeboard-font-size));
+    }
+
+    .fb-check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fb-check-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: inherit;
+      outline: none;
+      padding: 1px 2px;
+    }
+
+    .fb-check-input:focus {
+      border-bottom-color: var(--border-strong);
+    }
+
+    .fb-check-row.is-done .fb-check-input {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .fb-check-add {
+      margin-top: 2px;
+      align-self: flex-start;
+      font-size: 11px;
+    }
+
+    .fb-media-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 4px;
+    }
+
+    .fb-media-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .fb-resize-handle {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 3px;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 6;
+    }
+
+    .fb-card:hover .fb-resize-handle,
+    .fb-card.is-resizing .fb-resize-handle,
+    .fb-card:focus-within .fb-resize-handle {
+      opacity: 1;
+    }
+
+    /* ==================== MODALS ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.16);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sheet);
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-subtle);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .field-row > .field-group {
+      flex: 1 1 0;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field-input, .field-textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field-input:focus, .field-textarea:focus {
+      border-color: var(--border-strong);
+    }
+
+    .field-help {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .gws-notice {
+      padding: 8px 10px;
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--status-warn);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .gas-details {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      background-color: rgba(247, 247, 247, 0.55);
+    }
+
+    .gas-details summary {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .code-box {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      white-space: pre;
+      overflow-x: auto;
+      max-height: 180px;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Sketch Canvas */
+    .sketch-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border-color);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .color-swatch.active {
+      border-color: var(--text-primary);
+      transform: scale(1.1);
+    }
+
+    .sketch-canvas-wrap {
+      width: 100%;
+      height: 280px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: #FFFFFF;
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .sketch-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* ==================== TOAST NOTIFICATION ==================== */
+    .toast-container {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    .toast {
+      background-color: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--axis-color);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-subtle);
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--text-primary);
+      max-width: 360px;
+      pointer-events: auto;
+      animation: toastIn 0.16s ease;
+    }
+
+    .toast.is-ok { border-left-color: var(--status-ok); }
+    .toast.is-warn { border-left-color: var(--status-warn); }
+    .toast.is-err { border-left-color: var(--status-err); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== RESPONSIVE COMPACTNESS ==================== */
+    @media (max-width: 780px) {
+      .app-header {
+        padding: 6px 8px;
+      }
+      .date-picker-btn {
+        font-size: 13px;
+        padding: 3px 6px;
+      }
+      .btn {
+        padding: 3px 6px;
+        font-size: 11px;
+      }
+      .pane-header {
+        padding: 4px 6px;
+      }
+      .font-slider {
+        width: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="paper-sheet" id="paper-sheet">
+      <!-- ==================== HEADER ==================== -->
+      <header class="app-header">
+        <div class="header-left">
+          <button type="button" class="date-picker-btn" id="btn-date-picker" aria-haspopup="true" aria-expanded="false">
+            <span id="header-date-label">2026-12-10 Thu</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+
+          <div class="date-nav-group">
+            <button type="button" class="btn btn-sm" id="btn-prev-day" title="前日">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-today">Today</button>
+            <button type="button" class="btn btn-sm" id="btn-next-day" title="翌日">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <span class="save-status" id="save-status" title="自動保存ステータス">
+            <span class="save-dot"></span>
+            <span id="save-status-text">保存済み</span>
+          </span>
+          <span class="folder-badge" id="folder-badge" style="display: none;"></span>
+        </div>
+
+        <div class="header-right">
+          <button type="button" class="btn btn-sm" id="btn-folder-sync" title="ローカルフォルダと連携">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            フォルダ
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-calendar-sync" title="カレンダー予定連携設定">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            予定連携
+          </button>
+
+          <div class="dropdown-wrap">
+            <button type="button" class="btn btn-sm" id="btn-export-menu">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              書き出し
+            </button>
+            <div class="dropdown-menu" id="export-dropdown">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-export-json">JSON で書き出し (.json)</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-export-md">Markdown で書き出し (.md)</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-sm" id="btn-import-file">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            読み込み
+          </button>
+        </div>
+
+        <!-- Monthly Calendar Popup -->
+        <div class="calendar-popup" id="calendar-popup" role="dialog" aria-label="月間カレンダー">
+          <div class="cal-header">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-cal-prev">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span class="cal-title" id="cal-month-label">2026-12</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-cal-next">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div class="cal-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+      </header>
+
+      <!-- ==================== MAIN 1:2 TWO-PANE BODY ==================== -->
+      <main class="notebook-body">
+        <!-- LEFT PANE (33.3%): TODO + VERTICAL TIMELINE -->
+        <section class="pane-timeline" id="pane-timeline" aria-label="Todoとタイムライン">
+          <div class="pane-header">
+            <span class="pane-title">Schedule</span>
+            <div class="font-ctrl" id="tl-font-ctrl">
+              <div class="mode-pill">
+                <button type="button" data-pane="timeline" data-mode="auto" class="active">Auto</button>
+                <button type="button" data-pane="timeline" data-mode="manual">手動</button>
+              </div>
+              <div class="font-manual-wrap" id="tl-font-manual">
+                <button type="button" class="font-preset-btn" data-pane="timeline" data-size="10">S</button>
+                <button type="button" class="font-preset-btn" data-pane="timeline" data-size="12">M</button>
+                <button type="button" class="font-preset-btn" data-pane="timeline" data-size="14">L</button>
+                <input type="range" class="font-slider" id="tl-font-slider" min="9" max="16" step="1" value="12" aria-label="タイムライン文字サイズ">
+              </div>
+              <span class="font-px-readout" id="tl-font-px">12px</span>
+            </div>
+          </div>
+
+          <!-- Todo Area -->
+          <div class="todo-section" id="todo-section">
+            <form class="todo-input-row" id="todo-form">
+              <input type="text" class="todo-input" id="todo-input" placeholder="Todo を追加..." autocomplete="off">
+              <button type="submit" class="btn btn-sm" title="追加">+</button>
+            </form>
+            <ul class="todo-list" id="todo-list"></ul>
+          </div>
+
+          <!-- Timeline Toolbar -->
+          <div class="timeline-toolbar">
+            <span class="timeline-sub-label">06:00 – 24:00</span>
+            <div style="display: inline-flex; align-items: center; gap: 4px;">
+              <button type="button" class="btn btn-sm" id="btn-quick-gas-sync" title="Googleカレンダーから今日の予定を同期（GWS認証）">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                同期
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-add-event">+ 予定</button>
+            </div>
+          </div>
+
+          <!-- Vertical Timeline -->
+          <div class="timeline-scroll" id="timeline-scroll">
+            <div class="timeline-canvas" id="timeline-canvas">
+              <div class="timeline-axis-line"></div>
+              <div id="timeline-hours-layer"></div>
+              <div class="timeline-events-layer" id="timeline-events-layer"></div>
+              <div class="timeline-empty-guide" id="timeline-empty-guide" style="display: none;">
+                <div>予定がまだありません。時間枠をクリックして追加できます。</div>
+                <div class="timeline-empty-actions">
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-empty-gas-sync">Googleカレンダーを同期</button>
+                  <button type="button" class="btn btn-sm" id="btn-empty-dummy">ダミー予定を入れる</button>
+                  <button type="button" class="btn btn-sm" id="btn-empty-sync">連携設定</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PANE (66.7%): FREEBOARD -->
+        <section class="pane-freeboard" id="pane-freeboard" aria-label="フリーボード">
+          <div class="pane-header">
+            <span class="pane-title">Freeboard</span>
+            <div class="font-ctrl" id="fb-font-ctrl">
+              <div class="mode-pill">
+                <button type="button" data-pane="freeboard" data-mode="auto" class="active">Auto</button>
+                <button type="button" data-pane="freeboard" data-mode="manual">手動</button>
+              </div>
+              <div class="font-manual-wrap" id="fb-font-manual">
+                <button type="button" class="font-preset-btn" data-pane="freeboard" data-size="12">S</button>
+                <button type="button" class="font-preset-btn" data-pane="freeboard" data-size="14">M</button>
+                <button type="button" class="font-preset-btn" data-pane="freeboard" data-size="18">L</button>
+                <input type="range" class="font-slider" id="fb-font-slider" min="10" max="22" step="1" value="14" aria-label="フリーボード文字サイズ">
+              </div>
+              <span class="font-px-readout" id="fb-font-px">14px</span>
+            </div>
+          </div>
+
+          <div class="freeboard-toolbar">
+            <button type="button" class="btn btn-sm" id="btn-fb-add-text">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              + テキスト
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-fb-add-check">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              + チェック
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-fb-add-image">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              + 写真
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-fb-add-sketch">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+              + 手描き
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-fb-connect" title="カード同士を線・矢印で結ぶ（Escで解除）">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="11 5 19 5 19 13"/></svg>
+              線・矢印
+            </button>
+            <div class="connect-style-pill" id="connect-style-pill" title="線の種類">
+              <button type="button" data-arrow="end" class="active" title="片矢印">→</button>
+              <button type="button" data-arrow="none" title="直線">—</button>
+              <button type="button" data-arrow="both" title="両矢印">↔</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-fb-tidy" style="margin-left: auto;" title="カードをきれいに整列">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              整列
+            </button>
+          </div>
+
+          <div class="freeboard-scroll" id="freeboard-scroll">
+            <div class="freeboard-board" id="freeboard-board">
+              <svg class="freeboard-links-svg" id="freeboard-links-svg" aria-hidden="true">
+                <defs>
+                  <marker id="fb-arrow-end" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                    <path d="M 1 1.8 L 9 5 L 1 8.2 z" fill="#777777"></path>
+                  </marker>
+                  <marker id="fb-arrow-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                    <path d="M 9 1.8 L 1 5 L 9 8.2 z" fill="#777777"></path>
+                  </marker>
+                  <marker id="fb-arrow-end-active" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                    <path d="M 1 1.8 L 9 5 L 1 8.2 z" fill="#333333"></path>
+                  </marker>
+                  <marker id="fb-arrow-start-active" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                    <path d="M 9 1.8 L 1 5 L 9 8.2 z" fill="#333333"></path>
+                  </marker>
+                </defs>
+                <g id="freeboard-links-layer"></g>
+                <line id="freeboard-link-preview" class="fb-conn-preview" style="display: none;"></line>
+              </svg>
+
+              <div class="fb-conn-popover" id="fb-conn-popover" role="toolbar" aria-label="接続線の編集">
+                <button type="button" class="btn btn-ghost btn-sm" data-conn-arrow="none" title="直線に変更">—</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-conn-arrow="end" title="片矢印に変更">→</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-conn-arrow="both" title="両矢印に変更">↔</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-conn-reverse" title="矢印の向きを反転">⇄</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-conn-delete" title="線を削除" style="color: var(--status-err);">×</button>
+              </div>
+
+              <div class="freeboard-empty-hint" id="freeboard-empty-hint">
+                <div>
+                  「+ テキスト」などのボタン、またはこの方眼紙をダブルクリックしてカードを配置できます。<br>
+                  カードの余白を掴んで自由に移動・右下角でサイズ変更でき、文字はカード内に収まるよう自動調整されます。<br>
+                  （クリップボードからの画像貼り付け Ctrl/Cmd+V や、カード同士の線・矢印接続にも対応）
+                </div>
+              </div>
+
+              <div class="freeboard-blocks" id="freeboard-blocks"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="input-import-file" accept=".json,.md,application/json,text/markdown,text/plain" style="display: none;">
+  <input type="file" id="input-fb-image" accept="image/*" style="display: none;">
+  <input type="file" id="input-ics-file" accept=".ics,text/calendar" style="display: none;">
+  <input type="file" id="input-folder-fallback" webkitdirectory multiple style="display: none;">
+
+  <!-- ==================== MODAL: EVENT ADD / EDIT ==================== -->
+  <div class="modal-backdrop" id="modal-event" role="dialog" aria-modal="true" aria-labelledby="modal-event-title">
+    <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-event-title">予定を追加</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-event">×</button>
+      </div>
+      <form id="form-event">
+        <div class="modal-body">
+          <input type="hidden" id="ev-id">
+          <div class="field-group">
+            <label class="field-label" for="ev-title">タイトル</label>
+            <input type="text" class="field-input" id="ev-title" required placeholder="例: 定例ミーティング">
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="ev-start">開始時刻</label>
+              <input type="time" class="field-input" id="ev-start" required value="09:00">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="ev-end">終了時刻</label>
+              <input type="time" class="field-input" id="ev-end" required value="10:00">
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ev-desc">メモ（任意）</label>
+            <textarea class="field-textarea" id="ev-desc" rows="3" placeholder="場所や議題など"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btn-ev-delete" style="margin-right: auto; color: var(--status-err); display: none;">削除</button>
+          <button type="button" class="btn" data-close-modal="modal-event">キャンセル</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CALENDAR SYNC (4 TABS) ==================== -->
+  <div class="modal-backdrop" id="modal-sync" role="dialog" aria-modal="true" aria-labelledby="modal-sync-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-sync-title">カレンダー予定連携</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-sync">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-sync-tab="dummy">1. ダミー予定</button>
+          <button type="button" class="tab-btn" data-sync-tab="ics">2. ICS ファイル / URL</button>
+          <button type="button" class="tab-btn" data-sync-tab="gas">3. GAS 連携（推奨）</button>
+          <button type="button" class="tab-btn" data-sync-tab="gcal">4. Google Calendar API</button>
+        </div>
+
+        <!-- Tab 1: Dummy -->
+        <div class="tab-panel active" id="sync-tab-dummy">
+          <p class="field-help">現在表示中の日付に、重複時間帯を含むサンプル予定5件をワンクリックで読み込みます。</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" id="btn-load-dummy">サンプル予定5件を読み込む</button>
+            <button type="button" class="btn" id="btn-clear-dummy">ダミー予定をクリア</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: ICS -->
+        <div class="tab-panel" id="sync-tab-ics">
+          <div class="field-group">
+            <label class="field-label">ローカル .ics ファイルから読み込み</label>
+            <div>
+              <button type="button" class="btn" id="btn-pick-ics">.ics ファイルを選択</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ics-url-input">.ics URL から取得</label>
+            <div style="display: flex; gap: 6px;">
+              <input type="url" class="field-input" id="ics-url-input" placeholder="https://example.com/calendar.ics">
+              <button type="button" class="btn btn-primary" id="btn-fetch-ics">取得</button>
+            </div>
+            <p class="field-help">RFC 5545 の折りたたみ行・UTC/TZID・終日イベント・エスケープ文字に対応しています。ブラウザの CORS 制限で取得できない場合は、ローカル .ics ファイル読み込み、または「GAS 連携」をご利用ください。</p>
+          </div>
+        </div>
+
+        <!-- Tab 3: GAS (GWS Compatible) -->
+        <div class="tab-panel" id="sync-tab-gas">
+          <div class="field-group">
+            <label class="field-label" for="gas-url-input">Google Apps Script Web アプリ URL（末尾 /exec）</label>
+            <input type="url" class="field-input" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec">
+            <div style="display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary" id="btn-gas-popup-sync" title="組織内限定・自分のみ公開のGWS環境向け">GWS認証で同期（別窓・推奨）</button>
+              <button type="button" class="btn" id="btn-gas-sync">通常同期（全員公開用）</button>
+            </div>
+          </div>
+
+          <div class="gws-notice">
+            <strong>GWS（Google Workspace）環境の方へ：</strong><br>
+            組織共通の GAS URL が初期設定されています。<strong>「GWS認証で同期（別窓・推奨）」</strong>（またはタイムライン右上の「同期」ボタン）をクリックしてください。初回のみ Google の承認画面が表示されますので許可すると、ご自身のカレンダー予定が取り込まれます。
+          </div>
+
+          <details class="gas-details" id="gas-paste-details">
+            <summary>手動取り込み（別窓からコピーした JSON を貼り付ける）</summary>
+            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
+              <textarea class="field-textarea" id="gas-json-paste" rows="3" placeholder='{"date":"2026-12-10","events":[...]}'></textarea>
+              <div>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-gas-paste-import">JSON から予定を取り込む</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="field-group">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span class="field-label">Code.gs テンプレート（GWS認証・JSONP・通常JSON対応）</span>
+              <button type="button" class="btn btn-sm" id="btn-copy-gas">コードをコピー</button>
+            </div>
+            <pre class="code-box" id="gas-code-template">function doGet(e) {
+  var params = (e &amp;&amp; e.parameter) ? e.parameter : {};
+  var dateStr = params.date
+    ? params.date
+    : Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+  var parts = dateStr.split('-');
+  var start = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 0, 0, 0);
+  var end = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 23, 59, 59);
+  var events = CalendarApp.getDefaultCalendar().getEvents(start, end);
+  var result = events.map(function(ev) {
+    var st = ev.isAllDayEvent() ? '06:00' : Utilities.formatDate(ev.getStartTime(), 'Asia/Tokyo', 'HH:mm');
+    var en = ev.isAllDayEvent() ? '07:00' : Utilities.formatDate(ev.getEndTime(), 'Asia/Tokyo', 'HH:mm');
+    return {
+      title: ev.getTitle() || '(無題)',
+      start: st,
+      end: en,
+      desc: ev.getDescription() || ''
+    };
+  });
+  var payload = JSON.stringify({ date: dateStr, events: result });
+
+  // 1. GWS認証ポップアップモード（組織内限定・自分のみ公開で動作）
+  if (params.mode === 'popup') {
+    var safeJson = payload.replace(/&lt;/g, '\\u003c');
+    var html = '&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;予定同期&lt;/title&gt;'
+      + '&lt;style&gt;body{font-family:sans-serif;padding:16px;color:#333;font-size:13px;line-height:1.6;}'
+      + 'textarea{width:100%;height:120px;font-family:monospace;font-size:11px;margin:8px 0;padding:6px;}'
+      + 'button{padding:6px 12px;cursor:pointer;border:1px solid #ccc;background:#fff;border-radius:6px;}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;'
+      + '&lt;div id="msg"&gt;手帳アプリへ予定を送信しています...&lt;/div&gt;'
+      + '&lt;div id="fb" style="display:none;"&gt;'
+      + '&lt;p&gt;自動送信がブラウザに制限されました。コピーして手帳の「手動取り込み」へ貼り付けてください。&lt;/p&gt;'
+      + '&lt;textarea id="j" readonly&gt;&lt;/textarea&gt;&lt;br&gt;'
+      + '&lt;button onclick="cp()"&gt;JSONをコピー&lt;/button&gt; &lt;span id="st"&gt;&lt;/span&gt;&lt;/div&gt;'
+      + '&lt;script&gt;'
+      + 'var d=' + safeJson + ';'
+      + 'var op=null; try{op=window.opener||(window.top&amp;&amp;window.top.opener);}catch(err){}'
+      + 'if(op){'
+      + '  op.postMessage({type:"DAILY_NOTEBOOK_GAS_EVENTS",payload:d},"*");'
+      + '  document.getElementById("msg").textContent="同期完了（"+d.events.length+"件）。このウィンドウは閉じても構いません。";'
+      + '  setTimeout(function(){window.close();},700);'
+      + '}else{'
+      + '  document.getElementById("msg").textContent="予定を取得しました（"+d.events.length+"件）";'
+      + '  document.getElementById("j").value=JSON.stringify(d);'
+      + '  document.getElementById("fb").style.display="block";'
+      + '}'
+      + 'function cp(){var t=document.getElementById("j");t.select();document.execCommand("copy");document.getElementById("st").textContent="コピーしました";}'
+      + '&lt;\/script&gt;&lt;/body&gt;&lt;/html&gt;';
+    return HtmlService.createHtmlOutput(html).setTitle('予定同期');
+  }
+
+  // 2. JSONP フォールバック
+  if (params.callback &amp;&amp; /^[a-zA-Z0-9_$.]+$/.test(params.callback)) {
+    return ContentService
+      .createTextOutput(params.callback + '(' + payload + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+
+  // 3. 通常 JSON 応答
+  return ContentService
+    .createTextOutput(payload)
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+          </div>
+        </div>
+
+        <!-- Tab 4: Google Calendar API -->
+        <div class="tab-panel" id="sync-tab-gcal">
+          <div class="field-group">
+            <label class="field-label" for="gcal-client-id">OAuth Client ID</label>
+            <input type="text" class="field-input" id="gcal-client-id" placeholder="xxxxx.apps.googleusercontent.com">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gcal-calendar-id">Calendar ID</label>
+            <input type="text" class="field-input" id="gcal-calendar-id" value="primary" placeholder="primary">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gcal-access-token">Access Token（任意・直接入力）</label>
+            <input type="password" class="field-input" id="gcal-access-token" placeholder="ya29.a0...">
+          </div>
+          <p class="field-help">※ サンドボックス iframe 内では外部 OAuth ポップアップが制限される場合があります。その際は上記に一時的な Access Token を入力するか、タブ3の「GAS 連携」をご利用ください。</p>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn" id="btn-gcal-save">設定を保存</button>
+            <button type="button" class="btn btn-primary" id="btn-gcal-sync">API v3 から同期</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modal-sync">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SKETCH PAD ==================== -->
+  <div class="modal-backdrop" id="modal-sketch" role="dialog" aria-modal="true" aria-labelledby="modal-sketch-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-sketch-title">手描きスケッチ</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-sketch">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sketch-toolbar">
+          <div class="swatch-group" id="sketch-colors">
+            <button type="button" class="color-swatch active" data-color="#333333" style="background: #333333;" title="墨"></button>
+            <button type="button" class="color-swatch" data-color="#777777" style="background: #777777;" title="灰"></button>
+            <button type="button" class="color-swatch" data-color="#4A7C59" style="background: #4A7C59;" title="深緑"></button>
+            <button type="button" class="color-swatch" data-color="#9A6B2F" style="background: #9A6B2F;" title="茶"></button>
+            <button type="button" class="color-swatch" data-color="#A33B3B" style="background: #A33B3B;" title="臙脂"></button>
+          </div>
+          <div style="display: inline-flex; align-items: center; gap: 6px;">
+            <label class="field-label" for="sketch-width">太さ</label>
+            <input type="range" id="sketch-width" min="1" max="10" value="2" style="width: 72px; accent-color: var(--axis-color);">
+            <button type="button" class="btn btn-sm" id="btn-sketch-clear">クリア</button>
+          </div>
+        </div>
+        <div class="sketch-canvas-wrap">
+          <canvas class="sketch-canvas" id="sketch-canvas"></canvas>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modal-sketch">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="btn-sketch-save">紙面に貼る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== SCRIPT 1: DATA, SYNC & PERSISTENCE LAYER ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_PREFIX = 'daily_notebook_day_';
+      const SETTINGS_KEY = 'daily_notebook_settings_v1';
+      const DEFAULT_GAS_URL = 'https://script.google.com/a/macros/g.city.miyazaki.miyazaki.jp/s/AKfycbwCVM8oP8vOoY9ZvVW-xMu7_RxfCqa-nOBJf2u2SLHUczGusxQsARaKuHfxJwlJ6lIm/exec';
+      const memoryStore = new Map();
+      let storageAvailable = true;
+
+      // Safe localStorage wrapper with automatic in-memory fallback
+      function safeGetItem(key) {
+        if (storageAvailable) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (_) {
+            storageAvailable = false;
+          }
+        }
+        return memoryStore.has(key) ? memoryStore.get(key) : null;
+      }
+
+      function safeSetItem(key, value) {
+        memoryStore.set(key, value);
+        if (storageAvailable) {
+          try {
+            window.localStorage.setItem(key, value);
+            return true;
+          } catch (_) {
+            storageAvailable = false;
+          }
+        }
+        return false;
+      }
+
+      function safeGetAllDayKeys() {
+        const dates = new Set();
+        if (storageAvailable) {
+          try {
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k && k.startsWith(STORAGE_PREFIX)) {
+                dates.add(k.slice(STORAGE_PREFIX.length));
+              }
+            }
+          } catch (_) {
+            storageAvailable = false;
+          }
+        }
+        for (const k of memoryStore.keys()) {
+          if (k.startsWith(STORAGE_PREFIX)) {
+            dates.add(k.slice(STORAGE_PREFIX.length));
+          }
+        }
+        return dates;
+      }
+
+      // Date Helpers
+      const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      function formatDateStr(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getTodayStr() {
+        return formatDateStr(new Date());
+      }
+
+      function parseDateStr(dateStr) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+        if (!m) return new Date();
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      }
+
+      function formatDisplayDate(dateStr) {
+        const dt = parseDateStr(dateStr);
+        return `${dateStr} ${WEEKDAYS[dt.getDay()]}`;
+      }
+
+      function shiftDate(dateStr, deltaDays) {
+        const dt = parseDateStr(dateStr);
+        dt.setDate(dt.getDate() + deltaDays);
+        return formatDateStr(dt);
+      }
+
+      function generateId(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function clampTimeStr(val, fallback) {
+        if (typeof val !== 'string') return fallback;
+        const m = /^(\d{1,2}):(\d{2})/.exec(val.trim());
+        if (!m) return fallback;
+        const hh = Math.min(24, Math.max(0, Number(m[1])));
+        const mm = hh === 24 ? 0 : Math.min(59, Math.max(0, Number(m[2])));
+        return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      }
+
+      function timeToMinutes(t) {
+        const [h, m] = clampTimeStr(t, '06:00').split(':').map(Number);
+        return h * 60 + m;
+      }
+
+      // Default DayData Factory & Schema Validator
+      function createEmptyDay(dateStr) {
+        return {
+          version: 1,
+          date: dateStr,
+          updatedAt: new Date().toISOString(),
+          todos: [],
+          timeline: [],
+          freeboard: {
+            note: '',
+            blocks: [],
+            connections: []
+          }
+        };
+      }
+
+      function validateDayData(raw, fallbackDate) {
+        if (!raw || typeof raw !== 'object') {
+          return createEmptyDay(fallbackDate);
+        }
+        const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : fallbackDate;
+        const todos = Array.isArray(raw.todos)
+          ? raw.todos
+              .filter((t) => t && typeof t.text === 'string')
+              .map((t) => ({
+                id: t.id || generateId('todo'),
+                text: t.text,
+                done: Boolean(t.done)
+              }))
+          : [];
+
+        const timeline = Array.isArray(raw.timeline)
+          ? raw.timeline
+              .filter((e) => e && typeof e.title === 'string')
+              .map((e) => ({
+                id: e.id || generateId('ev'),
+                start: clampTimeStr(e.start, '09:00'),
+                end: clampTimeStr(e.end, '10:00'),
+                title: e.title,
+                desc: typeof e.desc === 'string' ? e.desc : '',
+                source: typeof e.source === 'string' ? e.source : 'manual'
+              }))
+          : [];
+
+        const fbRaw = raw.freeboard && typeof raw.freeboard === 'object' ? raw.freeboard : {};
+        const blocks = Array.isArray(fbRaw.blocks)
+          ? fbRaw.blocks.filter((b) => b && typeof b.type === 'string')
+          : [];
+        const connections = Array.isArray(fbRaw.connections)
+          ? fbRaw.connections
+              .filter((c) => c && typeof c.from === 'string' && typeof c.to === 'string' && c.from !== c.to)
+              .map((c) => ({
+                id: c.id || generateId('conn'),
+                from: c.from,
+                to: c.to,
+                arrow: ['none', 'end', 'both'].includes(c.arrow) ? c.arrow : 'end'
+              }))
+          : [];
+        const noteText = typeof fbRaw.note === 'string' ? fbRaw.note : '';
+
+        if (noteText.trim().length > 0 && blocks.length === 0) {
+          blocks.push({
+            id: generateId('txt'),
+            type: 'text',
+            text: noteText,
+            x: 16,
+            y: 16,
+            w: 340,
+            h: 200,
+            z: 1
+          });
+        }
+
+        return {
+          version: Number(raw.version) || 1,
+          date: dateStr,
+          updatedAt: raw.updatedAt || new Date().toISOString(),
+          todos,
+          timeline,
+          freeboard: {
+            note: noteText,
+            blocks,
+            connections
+          }
+        };
+      }
+
+      function hasMeaningfulData(day) {
+        if (!day) return false;
+        if (day.todos && day.todos.length > 0) return true;
+        if (day.timeline && day.timeline.length > 0) return true;
+        if (day.freeboard) {
+          if (day.freeboard.note && day.freeboard.note.trim().length > 0) return true;
+          if (day.freeboard.blocks && day.freeboard.blocks.length > 0) return true;
+          if (day.freeboard.connections && day.freeboard.connections.length > 0) return true;
+        }
+        return false;
+      }
+
+      // Settings Persistence
+      function getDefaultSettings() {
+        return {
+          timelineFont: { mode: 'auto', size: 12 },
+          freeboardFont: { mode: 'auto', size: 14 },
+          icsUrl: '',
+          gasUrl: DEFAULT_GAS_URL,
+          gcalClientId: '',
+          gcalCalendarId: 'primary',
+          gcalAccessToken: ''
+        };
+      }
+
+      function loadSettings() {
+        const defaults = getDefaultSettings();
+        const raw = safeGetItem(SETTINGS_KEY);
+        if (!raw) return defaults;
+        try {
+          const parsed = JSON.parse(raw);
+          const merged = {
+            ...defaults,
+            ...parsed,
+            timelineFont: { ...defaults.timelineFont, ...(parsed.timelineFont || {}) },
+            freeboardFont: { ...defaults.freeboardFont, ...(parsed.freeboardFont || {}) }
+          };
+          if (!merged.gasUrl || !String(merged.gasUrl).trim()) {
+            merged.gasUrl = DEFAULT_GAS_URL;
+          }
+          return merged;
+        } catch (_) {
+          return defaults;
+        }
+      }
+
+      function saveSettings(settings) {
+        safeSetItem(SETTINGS_KEY, JSON.stringify(settings));
+      }
+
+      // Local Folder Sync State (File System Access API + webkitdirectory fallback)
+      const folderState = {
+        mode: 'none',
+        name: '',
+        dirHandle: null,
+        fileIndex: new Map()
+      };
+
+      async function connectFolderFSA() {
+        if (typeof window.showDirectoryPicker !== 'function') {
+          return { supported: false };
+        }
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          folderState.mode = 'fsa';
+          folderState.name = dirHandle.name || 'フォルダ';
+          folderState.dirHandle = dirHandle;
+          folderState.fileIndex.clear();
+          await scanFsaDirectory(dirHandle);
+          return { supported: true, ok: true, name: folderState.name, count: folderState.fileIndex.size };
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            return { supported: true, ok: false, aborted: true };
+          }
+          return { supported: false, error: err };
+        }
+      }
+
+      async function scanFsaDirectory(dirHandle) {
+        folderState.fileIndex.clear();
+        for await (const [name, handle] of dirHandle.entries()) {
+          if (handle.kind !== 'file') continue;
+          const m = /^(\d{4}-\d{2}-\d{2})\.(json|md)$/i.exec(name);
+          if (!m) continue;
+          const dateStr = m[1];
+          const ext = m[2].toLowerCase();
+          const existing = folderState.fileIndex.get(dateStr);
+          if (!existing || (existing.type === 'md' && ext === 'json')) {
+            folderState.fileIndex.set(dateStr, { type: ext, handle });
+          }
+        }
+      }
+
+      function indexFallbackFiles(fileList) {
+        folderState.mode = 'fallback';
+        folderState.dirHandle = null;
+        folderState.fileIndex.clear();
+        let folderName = '選択フォルダ';
+        for (const file of Array.from(fileList || [])) {
+          if (file.webkitRelativePath) {
+            folderName = file.webkitRelativePath.split('/')[0] || folderName;
+          }
+          const m = /^(\d{4}-\d{2}-\d{2})\.(json|md)$/i.exec(file.name);
+          if (!m) continue;
+          const dateStr = m[1];
+          const ext = m[2].toLowerCase();
+          const existing = folderState.fileIndex.get(dateStr);
+          if (!existing || (existing.type === 'md' && ext === 'json')) {
+            folderState.fileIndex.set(dateStr, { type: ext, file });
+          }
+        }
+        folderState.name = folderName;
+        return { name: folderName, count: folderState.fileIndex.size };
+      }
+
+      async function readDayFromFolder(dateStr) {
+        const entry = folderState.fileIndex.get(dateStr);
+        if (!entry) return null;
+        try {
+          let text = '';
+          if (folderState.mode === 'fsa' && entry.handle) {
+            const file = await entry.handle.getFile();
+            text = await file.text();
+          } else if (folderState.mode === 'fallback' && entry.file) {
+            text = await entry.file.text();
+          } else {
+            return null;
+          }
+          if (entry.type === 'json') {
+            return validateDayData(JSON.parse(text), dateStr);
+          }
+          return parseMarkdownToDay(text, dateStr);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function writeDayToFolder(day) {
+        if (folderState.mode !== 'fsa' || !folderState.dirHandle) return false;
+        try {
+          const filename = `${day.date}.json`;
+          const fileHandle = await folderState.dirHandle.getFileHandle(filename, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(JSON.stringify(day, null, 2));
+          await writable.close();
+          folderState.fileIndex.set(day.date, { type: 'json', handle: fileHandle });
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // Load & Save DayData
+      async function loadDay(dateStr) {
+        const raw = safeGetItem(STORAGE_PREFIX + dateStr);
+        if (raw) {
+          try {
+            return validateDayData(JSON.parse(raw), dateStr);
+          } catch (_) {}
+        }
+        const fromFolder = await readDayFromFolder(dateStr);
+        if (fromFolder) {
+          safeSetItem(STORAGE_PREFIX + dateStr, JSON.stringify(fromFolder));
+          return fromFolder;
+        }
+        return createEmptyDay(dateStr);
+      }
+
+      async function saveDay(day) {
+        day.updatedAt = new Date().toISOString();
+        const json = JSON.stringify(day);
+        safeSetItem(STORAGE_PREFIX + day.date, json);
+        const wroteFolder = await writeDayToFolder(day);
+        return { wroteFolder, storageAvailable };
+      }
+
+      function getDatesWithData() {
+        const result = new Set();
+        for (const dateStr of safeGetAllDayKeys()) {
+          const raw = safeGetItem(STORAGE_PREFIX + dateStr);
+          if (!raw) continue;
+          try {
+            if (hasMeaningfulData(JSON.parse(raw))) {
+              result.add(dateStr);
+            }
+          } catch (_) {}
+        }
+        for (const dateStr of folderState.fileIndex.keys()) {
+          result.add(dateStr);
+        }
+        return result;
+      }
+
+      // ==================== MARKDOWN EXPORT / IMPORT ====================
+      function exportDayToMarkdown(day) {
+        const dt = parseDateStr(day.date);
+        const ddd = WEEKDAYS[dt.getDay()];
+        const lines = [
+          '---',
+          `date: ${day.date}`,
+          `version: ${day.version || 1}`,
+          '---',
+          '',
+          `# ${day.date} (${ddd})`,
+          '',
+          '## Todo'
+        ];
+
+        if (day.todos.length === 0) {
+          lines.push('<!-- no todos -->');
+        } else {
+          day.todos.forEach((t) => {
+            lines.push(`- [${t.done ? 'x' : ' '}] ${t.text}`);
+          });
+        }
+
+        lines.push('', '## Timeline');
+        const sortedEvents = [...day.timeline].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+        if (sortedEvents.length === 0) {
+          lines.push('<!-- no events -->');
+        } else {
+          sortedEvents.forEach((ev) => {
+            const safeTitle = (ev.title || '').replace(/\|/g, '｜');
+            const safeDesc = (ev.desc || '').replace(/\r?\n/g, ' ').replace(/\|/g, '｜');
+            const src = ev.source || 'manual';
+            lines.push(`- ${ev.start}-${ev.end} | ${safeTitle} | source:${src} | ${safeDesc}`);
+          });
+        }
+
+        lines.push('', '## Freeboard');
+        const textBlocks = (day.freeboard.blocks || []).filter((b) => b.type === 'text' && b.text && b.text.trim());
+        if (textBlocks.length > 0) {
+          lines.push(textBlocks.map((b) => b.text.trim()).join('\n\n'));
+        } else if (day.freeboard.note && day.freeboard.note.trim()) {
+          lines.push(day.freeboard.note.trim());
+        }
+
+        if (day.freeboard.blocks && day.freeboard.blocks.length > 0) {
+          const jsonStr = JSON.stringify(day.freeboard.blocks).replace(/-->/g, '--\\>');
+          lines.push('', `<!-- daily-notebook-blocks-json ${jsonStr} -->`);
+        }
+
+        if (day.freeboard.connections && day.freeboard.connections.length > 0) {
+          const connStr = JSON.stringify(day.freeboard.connections).replace(/-->/g, '--\\>');
+          lines.push(`<!-- daily-notebook-connections-json ${connStr} -->`);
+        }
+
+        return lines.join('\n') + '\n';
+      }
+
+      function parseMarkdownToDay(mdText, fallbackDate) {
+        let text = String(mdText || '').replace(/\r\n/g, '\n');
+        let dateStr = fallbackDate;
+
+        const fmMatch = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+        if (fmMatch) {
+          const dateLine = /^date:\s*(\d{4}-\d{2}-\d{2})/m.exec(fmMatch[1]);
+          if (dateLine) dateStr = dateLine[1];
+          text = text.slice(fmMatch[0].length);
+        }
+
+        const day = createEmptyDay(dateStr);
+
+        const blocksMatch = text.match(/<!--\s*daily-notebook-blocks-json\s+([\s\S]*?)\s*-->/);
+        if (blocksMatch) {
+          try {
+            const parsed = JSON.parse(blocksMatch[1].replace(/--\\>/g, '-->'));
+            if (Array.isArray(parsed)) day.freeboard.blocks = parsed;
+          } catch (_) {}
+          text = text.replace(blocksMatch[0], '');
+        }
+
+        const connsMatch = text.match(/<!--\s*daily-notebook-connections-json\s+([\s\S]*?)\s*-->/);
+        if (connsMatch) {
+          try {
+            const parsed = JSON.parse(connsMatch[1].replace(/--\\>/g, '-->'));
+            if (Array.isArray(parsed)) day.freeboard.connections = parsed;
+          } catch (_) {}
+          text = text.replace(connsMatch[0], '');
+        }
+
+        const sections = { todo: [], timeline: [], freeboard: [] };
+        let currentSec = null;
+        for (const line of text.split('\n')) {
+          if (/^##\s+Todo/i.test(line)) { currentSec = 'todo'; continue; }
+          if (/^##\s+Timeline/i.test(line)) { currentSec = 'timeline'; continue; }
+          if (/^##\s+Freeboard/i.test(line)) { currentSec = 'freeboard'; continue; }
+          if (currentSec) sections[currentSec].push(line);
+        }
+
+        sections.todo.forEach((line) => {
+          const m = /^-\s+\[([ xX])\]\s+(.*)$/.exec(line.trim());
+          if (m) {
+            day.todos.push({
+              id: generateId('todo'),
+              done: m[1].toLowerCase() === 'x',
+              text: m[2].trim()
+            });
+          }
+        });
+
+        sections.timeline.forEach((line) => {
+          const m = /^-\s+(\d{1,2}:\d{2})-(\d{1,2}:\d{2})\s*\|\s*([^|]*)(?:\|\s*source:([^|]*))?(?:\|\s*(.*))?$/.exec(line.trim());
+          if (m) {
+            day.timeline.push({
+              id: generateId('ev'),
+              start: clampTimeStr(m[1], '09:00'),
+              end: clampTimeStr(m[2], '10:00'),
+              title: (m[3] || '').trim() || '(無題)',
+              source: (m[4] || 'manual').trim(),
+              desc: (m[5] || '').trim()
+            });
+          }
+        });
+
+        const fbNote = sections.freeboard
+          .filter((l) => !/^<!--.*-->$/.test(l.trim()))
+          .join('\n')
+          .trim();
+        day.freeboard.note = fbNote;
+
+        return validateDayData(day, dateStr);
+      }
+
+      // ==================== ICS PARSER (RFC 5545) ====================
+      function unescapeIcsText(str) {
+        return String(str || '')
+          .replace(/\\n/gi, '\n')
+          .replace(/\\,/g, ',')
+          .replace(/\\;/g, ';')
+          .replace(/\\\\/g, '\\');
+      }
+
+      function parseIcsDateVal(val) {
+        const clean = String(val || '').trim();
+        const allDay = /^(\d{4})(\d{2})(\d{2})$/.exec(clean);
+        if (allDay) {
+          return {
+            dateStr: `${allDay[1]}-${allDay[2]}-${allDay[3]}`,
+            timeStr: null,
+            allDay: true
+          };
+        }
+        const dtMatch = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z?)$/.exec(clean);
+        if (!dtMatch) return null;
+        const y = Number(dtMatch[1]);
+        const mo = Number(dtMatch[2]) - 1;
+        const d = Number(dtMatch[3]);
+        const h = Number(dtMatch[4]);
+        const mi = Number(dtMatch[5]);
+        const isUtc = dtMatch[7] === 'Z';
+
+        const dt = isUtc
+          ? new Date(Date.UTC(y, mo, d, h, mi))
+          : new Date(y, mo, d, h, mi);
+
+        return {
+          dateStr: formatDateStr(dt),
+          timeStr: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
+          allDay: false
+        };
+      }
+
+      function parseIcsForDate(icsText, targetDateStr) {
+        const unfolded = String(icsText || '')
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/\n[ \t]/g, '');
+
+        const lines = unfolded.split('\n');
+        const events = [];
+        let inEvent = false;
+        let cur = null;
+
+        for (const line of lines) {
+          if (line === 'BEGIN:VEVENT') {
+            inEvent = true;
+            cur = {};
+            continue;
+          }
+          if (line === 'END:VEVENT') {
+            if (cur && cur.dtstart) {
+              const st = parseIcsDateVal(cur.dtstart);
+              const en = cur.dtend ? parseIcsDateVal(cur.dtend) : null;
+              if (st && st.dateStr === targetDateStr) {
+                events.push({
+                  id: generateId('ics'),
+                  start: st.allDay ? '06:00' : (st.timeStr || '09:00'),
+                  end: st.allDay ? '07:00' : (en && en.timeStr ? en.timeStr : '10:00'),
+                  title: unescapeIcsText(cur.summary || '(無題)'),
+                  desc: unescapeIcsText(cur.description || ''),
+                  source: 'ics'
+                });
+              }
+            }
+            inEvent = false;
+            cur = null;
+            continue;
+          }
+          if (!inEvent || !cur) continue;
+          const sepIdx = line.indexOf(':');
+          if (sepIdx === -1) continue;
+          const keyPart = line.slice(0, sepIdx).split(';')[0].toUpperCase();
+          const valPart = line.slice(sepIdx + 1);
+          if (keyPart === 'DTSTART') cur.dtstart = valPart;
+          else if (keyPart === 'DTEND') cur.dtend = valPart;
+          else if (keyPart === 'SUMMARY') cur.summary = valPart;
+          else if (keyPart === 'DESCRIPTION') cur.description = valPart;
+        }
+        return events;
+      }
+
+      // Dummy Events Generator
+      function createDummyEvents() {
+        return [
+          { id: generateId('dum'), start: '07:30', end: '08:15', title: '朝のコーヒーと手帳タイム', desc: '今日の優先事項を整理', source: 'dummy' },
+          { id: generateId('dum'), start: '10:00', end: '11:30', title: 'プロダクト設計レビュー', desc: '画面構成と仕様確認', source: 'dummy' },
+          { id: generateId('dum'), start: '10:30', end: '11:15', title: 'デザイン相談（並行）', desc: 'タイポグラフィ調整', source: 'dummy' },
+          { id: generateId('dum'), start: '14:00', end: '15:30', title: '集中作業ブロック', desc: 'プロトタイプ実装', source: 'dummy' },
+          { id: generateId('dum'), start: '19:30', end: '20:30', title: '読書・振り返り', desc: '1日のメモをまとめる', source: 'dummy' }
+        ];
+      }
+
+      window.DailyNotebookData = {
+        WEEKDAYS,
+        DEFAULT_GAS_URL,
+        formatDateStr,
+        getTodayStr,
+        parseDateStr,
+        formatDisplayDate,
+        shiftDate,
+        generateId,
+        clampTimeStr,
+        timeToMinutes,
+        createEmptyDay,
+        validateDayData,
+        hasMeaningfulData,
+        loadSettings,
+        saveSettings,
+        folderState,
+        connectFolderFSA,
+        indexFallbackFiles,
+        loadDay,
+        saveDay,
+        getDatesWithData,
+        exportDayToMarkdown,
+        parseMarkdownToDay,
+        parseIcsForDate,
+        createDummyEvents
+      };
+    })();
+  </script>
+
+  <!-- ==================== SCRIPT 2: UI, INTERACTIONS & AUTO FONT LAYER ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const Data = window.DailyNotebookData;
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        currentDate: Data.getTodayStr(),
+        dayData: null,
+        settings: Data.loadSettings(),
+        calViewYear: new Date().getFullYear(),
+        calViewMonth: new Date().getMonth(),
+        saveTimer: null,
+        connectMode: false,
+        connectArrow: 'end',
+        connectSourceId: null,
+        selectedConnId: null,
+        activeCardId: null
+      };
+
+      // ==================== TOAST FEEDBACK ====================
+      function showToast(message, type = 'info') {
+        const container = $('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = `toast is-${type}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 3400);
+      }
+
+      // Safe Clipboard Copy
+      function copyTextSafe(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        ta.remove();
+        return ok;
+      }
+
+      // Download Helper
+      function triggerDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // ==================== GAS SYNC HELPERS (NORMAL / JSONP / GWS POPUP) ====================
+      function applyGasEvents(data) {
+        if (!state.dayData) return 0;
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.events) ? data.events : null);
+        if (!list) throw new Error('予定配列が見つかりません');
+        const mapped = list.map((ev) => ({
+          id: Data.generateId('gas'),
+          start: Data.clampTimeStr(ev.start, '09:00'),
+          end: Data.clampTimeStr(ev.end, '10:00'),
+          title: String(ev.title || '(無題)'),
+          desc: String(ev.desc || ''),
+          source: 'gas'
+        }));
+        state.dayData.timeline = state.dayData.timeline.filter((ev) => ev.source !== 'gas');
+        state.dayData.timeline.push(...mapped);
+        renderTimelineEvents();
+        FontController.recalculate('timeline');
+        scheduleSave();
+        return mapped.length;
+      }
+
+      function fetchGasViaJsonp(baseUrl, dateStr, timeoutMs = 6000) {
+        return new Promise((resolve, reject) => {
+          const cbName = `__dn_gas_cb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          const sep = baseUrl.includes('?') ? '&' : '?';
+          const script = document.createElement('script');
+          let settled = false;
+
+          const cleanup = () => {
+            if (script.parentNode) script.parentNode.removeChild(script);
+            try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          };
+
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(new Error('JSONP timeout'));
+          }, timeoutMs);
+
+          window[cbName] = (payload) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve(payload);
+          };
+
+          script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error('JSONP load error'));
+          };
+
+          script.src = `${baseUrl}${sep}date=${encodeURIComponent(dateStr)}&callback=${encodeURIComponent(cbName)}`;
+          document.head.appendChild(script);
+        });
+      }
+
+      function triggerGasPopupSync(customUrl = null) {
+        const url = String(customUrl !== null ? customUrl : (state.settings.gasUrl || Data.DEFAULT_GAS_URL || '')).trim();
+        if (!url) {
+          showToast('GAS のウェブアプリ URL を入力してください', 'warn');
+          openSyncModal();
+          return;
+        }
+        if (url.endsWith('/dev')) {
+          showToast('テスト用URL（/dev）ではなく、デプロイ後の末尾 /exec のURLを指定してください', 'warn');
+          return;
+        }
+        state.settings.gasUrl = url;
+        Data.saveSettings(state.settings);
+
+        const sep = url.includes('?') ? '&' : '?';
+        const popupUrl = `${url}${sep}date=${encodeURIComponent(state.currentDate)}&mode=popup`;
+        const win = window.open(popupUrl, 'daily_notebook_gas_sync', 'width=460,height=340,resizable=yes,scrollbars=yes');
+        if (!win) {
+          showToast('ポップアップがブロックされました。ブラウザで許可してから再度お試しください。', 'warn');
+        } else {
+          showToast('別ウィンドウで GWS 認証同期を実行中...', 'info');
+        }
+      }
+
+      // ==================== SAVE SCHEDULER ====================
+      function setSaveStatus(mode, text) {
+        const el = $('save-status');
+        const label = $('save-status-text');
+        if (!el || !label) return;
+        el.classList.remove('is-dirty', 'is-error');
+        if (mode === 'dirty') el.classList.add('is-dirty');
+        if (mode === 'error') el.classList.add('is-error');
+        label.textContent = text;
+      }
+
+      function scheduleSave() {
+        setSaveStatus('dirty', '編集中...');
+        if (state.saveTimer) clearTimeout(state.saveTimer);
+        state.saveTimer = setTimeout(async () => {
+          if (!state.dayData) return;
+          try {
+            const res = await Data.saveDay(state.dayData);
+            if (res.wroteFolder) {
+              setSaveStatus('ok', 'フォルダ保存済み');
+            } else {
+              setSaveStatus('ok', '保存済み');
+            }
+          } catch (_) {
+            setSaveStatus('error', '保存エラー');
+          }
+        }, 400);
+      }
+
+      // ==================== APP VIEWPORT AUTO-FIT ====================
+      function fitAppLayout() {
+        const tlScroll = $('timeline-scroll');
+        if (tlScroll) {
+          const availH = Math.max(240, tlScroll.clientHeight - 16);
+          const hourH = Math.max(18, Math.floor(availH / 18));
+          document.documentElement.style.setProperty('--timeline-hour-height', `${hourH}px`);
+          renderTimelineEvents();
+        }
+        updateFreeboardBoardSize();
+        FontController.recalculate('both');
+      }
+
+      // ==================== INDEPENDENT FONT CONTROLLER ====================
+      const FontController = {
+        applyControlsUI() {
+          const tlCfg = state.settings.timelineFont;
+          const fbCfg = state.settings.freeboardFont;
+
+          document.querySelectorAll('#tl-font-ctrl .mode-pill button').forEach((b) => {
+            b.classList.toggle('active', b.dataset.mode === tlCfg.mode);
+          });
+          $('tl-font-manual').classList.toggle('visible', tlCfg.mode === 'manual');
+          $('tl-font-slider').value = String(tlCfg.size);
+
+          document.querySelectorAll('#fb-font-ctrl .mode-pill button').forEach((b) => {
+            b.classList.toggle('active', b.dataset.mode === fbCfg.mode);
+          });
+          $('fb-font-manual').classList.toggle('visible', fbCfg.mode === 'manual');
+          $('fb-font-slider').value = String(fbCfg.size);
+        },
+
+        setTimelineSize(px) {
+          const clamped = Math.max(9, Math.min(16, Math.round(px)));
+          document.documentElement.style.setProperty('--timeline-font-size', `${clamped}px`);
+          $('tl-font-px').textContent = `${clamped}px`;
+        },
+
+        setFreeboardSize(px) {
+          const clamped = Math.max(10, Math.min(22, Math.round(px)));
+          document.documentElement.style.setProperty('--freeboard-font-size', `${clamped}px`);
+          $('fb-font-px').textContent = `${clamped}px`;
+        },
+
+        fitCardFont(cardEl) {
+          if (!cardEl) return;
+          const fbCfg = state.settings.freeboardFont;
+          const maxSize = fbCfg.mode === 'manual' ? fbCfg.size : 16;
+          const minSize = 9;
+
+          const ta = cardEl.querySelector('.fb-text-area');
+          const cl = cardEl.querySelector('.fb-checklist');
+          const target = ta || cl;
+          if (!target) return;
+
+          if (fbCfg.mode === 'manual') {
+            cardEl.style.setProperty('--card-font-size', `${fbCfg.size}px`);
+            return;
+          }
+
+          let size = maxSize;
+          cardEl.style.setProperty('--card-font-size', `${size}px`);
+          while (size > minSize && target.scrollHeight > target.clientHeight + 2) {
+            size -= 1;
+            cardEl.style.setProperty('--card-font-size', `${size}px`);
+          }
+        },
+
+        recalculate(scope = 'both') {
+          if (scope === 'timeline' || scope === 'both') {
+            const tlCfg = state.settings.timelineFont;
+            if (tlCfg.mode === 'manual') {
+              this.setTimelineSize(tlCfg.size);
+            } else {
+              const hourH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--timeline-hour-height')) || 32;
+              let autoPx = 12;
+              if (hourH < 24) autoPx = 10;
+              else if (hourH < 30) autoPx = 11;
+              else autoPx = 12;
+              const eventCount = state.dayData ? state.dayData.timeline.length : 0;
+              if (eventCount >= 8) autoPx = Math.max(9, autoPx - 1);
+              this.setTimelineSize(autoPx);
+            }
+          }
+
+          if (scope === 'freeboard' || scope === 'both') {
+            const fbCfg = state.settings.freeboardFont;
+            if (fbCfg.mode === 'manual') {
+              this.setFreeboardSize(fbCfg.size);
+            } else {
+              this.setFreeboardSize(14);
+            }
+            document.querySelectorAll('#freeboard-blocks .fb-card').forEach((cardEl) => {
+              this.fitCardFont(cardEl);
+            });
+          }
+        }
+      };
+
+      // ==================== NAVIGATION & MONTHLY CALENDAR ====================
+      async function navigateToDate(dateStr) {
+        if (state.saveTimer) {
+          clearTimeout(state.saveTimer);
+          if (state.dayData) await Data.saveDay(state.dayData);
+        }
+        state.currentDate = dateStr;
+        const dt = Data.parseDateStr(dateStr);
+        state.calViewYear = dt.getFullYear();
+        state.calViewMonth = dt.getMonth();
+        state.dayData = await Data.loadDay(dateStr);
+        setConnectMode(false);
+        closeConnPopover();
+        renderAll();
+        setSaveStatus('ok', '保存済み');
+      }
+
+      function renderHeader() {
+        $('header-date-label').textContent = Data.formatDisplayDate(state.currentDate);
+        const badge = $('folder-badge');
+        if (Data.folderState.mode !== 'none') {
+          badge.style.display = 'inline';
+          badge.textContent = `📁 ${Data.folderState.name}`;
+          badge.title = Data.folderState.mode === 'fsa' ? '自動書き戻し対応フォルダ' : '読み込み専用フォルダインデックス';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+
+      function renderCalendarPopup() {
+        const y = state.calViewYear;
+        const m = state.calViewMonth;
+        $('cal-month-label').textContent = `${y}-${String(m + 1).padStart(2, '0')}`;
+        const grid = $('cal-grid');
+        grid.innerHTML = '';
+
+        const firstDay = new Date(y, m, 1);
+        const startOffset = firstDay.getDay();
+        const startDate = new Date(y, m, 1 - startOffset);
+        const todayStr = Data.getTodayStr();
+        const dataDates = Data.getDatesWithData();
+
+        for (let i = 0; i < 42; i++) {
+          const cellDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+          const dStr = Data.formatDateStr(cellDate);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cal-day';
+          if (cellDate.getMonth() !== m) btn.classList.add('is-other-month');
+          if (dStr === todayStr) btn.classList.add('is-today');
+          if (dStr === state.currentDate) btn.classList.add('is-selected');
+
+          const num = document.createElement('span');
+          num.textContent = String(cellDate.getDate());
+          btn.appendChild(num);
+
+          if (dataDates.has(dStr)) {
+            const dot = document.createElement('span');
+            dot.className = 'cal-day-dot';
+            btn.appendChild(dot);
+          }
+
+          btn.addEventListener('click', () => {
+            $('calendar-popup').classList.remove('open');
+            navigateToDate(dStr);
+          });
+          grid.appendChild(btn);
+        }
+      }
+
+      // ==================== LEFT PANE: TODO ====================
+      function renderTodos() {
+        const list = $('todo-list');
+        list.innerHTML = '';
+        if (!state.dayData) return;
+
+        state.dayData.todos.forEach((todo) => {
+          const li = document.createElement('li');
+          li.className = `todo-item${todo.done ? ' is-done' : ''}`;
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'todo-checkbox';
+          cb.checked = todo.done;
+          cb.addEventListener('change', () => {
+            todo.done = cb.checked;
+            li.classList.toggle('is-done', todo.done);
+            scheduleSave();
+          });
+
+          const span = document.createElement('span');
+          span.className = 'todo-text';
+          span.textContent = todo.text;
+          span.addEventListener('click', () => {
+            todo.done = !todo.done;
+            cb.checked = todo.done;
+            li.classList.toggle('is-done', todo.done);
+            scheduleSave();
+          });
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'todo-del-btn';
+          del.textContent = '×';
+          del.title = '削除';
+          del.addEventListener('click', () => {
+            state.dayData.todos = state.dayData.todos.filter((t) => t.id !== todo.id);
+            renderTodos();
+            fitAppLayout();
+            scheduleSave();
+          });
+
+          li.append(cb, span, del);
+          list.appendChild(li);
+        });
+      }
+
+      // ==================== LEFT PANE: TIMELINE (06:00 - 24:00) ====================
+      function renderTimelineGrid() {
+        const layer = $('timeline-hours-layer');
+        layer.innerHTML = '';
+        for (let h = 6; h < 24; h++) {
+          const row = document.createElement('div');
+          row.className = 'timeline-hour-row';
+          row.style.top = `calc(var(--timeline-hour-height) * ${h - 6})`;
+
+          const label = document.createElement('span');
+          label.className = 'timeline-hour-label';
+          label.textContent = `${h}:00`;
+
+          const tick = document.createElement('span');
+          tick.className = 'timeline-hour-tick';
+
+          const guide = document.createElement('span');
+          guide.className = 'timeline-hour-guide';
+
+          row.append(label, tick, guide);
+          row.addEventListener('click', () => {
+            const st = `${String(h).padStart(2, '0')}:00`;
+            const en = `${String(Math.min(24, h + 1)).padStart(2, '0')}:00`;
+            openEventModal(null, st, en);
+          });
+          layer.appendChild(row);
+        }
+      }
+
+      function layoutTimelineEvents(events) {
+        const items = events.map((ev) => {
+          const startMin = Math.max(360, Data.timeToMinutes(ev.start));
+          const rawEnd = Data.timeToMinutes(ev.end);
+          const endMin = Math.min(1440, Math.max(startMin + 15, rawEnd));
+          return { ev, startMin, endMin, col: 0, totalCols: 1 };
+        }).sort((a, b) => a.startMin - b.startMin || b.endMin - a.endMin);
+
+        const clusters = [];
+        let curCluster = [];
+        let clusterEnd = -1;
+        for (const item of items) {
+          if (curCluster.length === 0 || item.startMin < clusterEnd) {
+            curCluster.push(item);
+            clusterEnd = Math.max(clusterEnd, item.endMin);
+          } else {
+            clusters.push(curCluster);
+            curCluster = [item];
+            clusterEnd = item.endMin;
+          }
+        }
+        if (curCluster.length > 0) clusters.push(curCluster);
+
+        for (const cluster of clusters) {
+          const colEnds = [];
+          for (const item of cluster) {
+            let placed = false;
+            for (let c = 0; c < colEnds.length; c++) {
+              if (colEnds[c] <= item.startMin) {
+                item.col = c;
+                colEnds[c] = item.endMin;
+                placed = true;
+                break;
+              }
+            }
+            if (!placed) {
+              item.col = colEnds.length;
+              colEnds.push(item.endMin);
+            }
+          }
+          const total = Math.max(1, colEnds.length);
+          cluster.forEach((item) => { item.totalCols = total; });
+        }
+        return items;
+      }
+
+      function renderTimelineEvents() {
+        const layer = $('timeline-events-layer');
+        const emptyGuide = $('timeline-empty-guide');
+        if (!layer || !state.dayData) return;
+        layer.innerHTML = '';
+
+        const events = state.dayData.timeline || [];
+        if (emptyGuide) {
+          emptyGuide.style.display = events.length === 0 ? 'block' : 'none';
+        }
+        if (events.length === 0) return;
+
+        const hourH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--timeline-hour-height')) || 32;
+        const laidOut = layoutTimelineEvents(events);
+
+        laidOut.forEach(({ ev, startMin, endMin, col, totalCols }) => {
+          const topPx = ((startMin - 360) / 60) * hourH;
+          const heightPx = Math.max(18, ((endMin - startMin) / 60) * hourH - 2);
+          const widthPct = 100 / totalCols;
+          const leftPct = col * widthPct;
+
+          const card = document.createElement('div');
+          card.className = `timeline-event-card${heightPx < 34 ? ' is-compact' : ''}`;
+          card.style.top = `${topPx}px`;
+          card.style.height = `${heightPx}px`;
+          card.style.left = `calc(${leftPct}% + 1px)`;
+          card.style.width = `calc(${widthPct}% - 3px)`;
+
+          const timeEl = document.createElement('div');
+          timeEl.className = 'event-time';
+          timeEl.textContent = `${ev.start}–${ev.end}`;
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'event-title';
+          titleEl.textContent = ev.title;
+
+          card.append(timeEl, titleEl);
+
+          if (ev.desc && heightPx >= 50) {
+            const descEl = document.createElement('div');
+            descEl.className = 'event-desc';
+            descEl.textContent = ev.desc;
+            card.appendChild(descEl);
+          }
+
+          card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEventModal(ev);
+          });
+          layer.appendChild(card);
+        });
+      }
+
+      function openEventModal(ev = null, defaultStart = '09:00', defaultEnd = '10:00') {
+        $('modal-event-title').textContent = ev ? '予定を編集' : '予定を追加';
+        $('ev-id').value = ev ? ev.id : '';
+        $('ev-title').value = ev ? ev.title : '';
+        $('ev-start').value = ev ? ev.start : defaultStart;
+        $('ev-end').value = ev ? ev.end : defaultEnd;
+        $('ev-desc').value = ev ? (ev.desc || '') : '';
+        $('btn-ev-delete').style.display = ev ? 'inline-flex' : 'none';
+        openModal('modal-event');
+        setTimeout(() => $('ev-title').focus(), 40);
+      }
+
+      // ==================== RIGHT PANE: FREEBOARD CARDS & CONNECTIONS ====================
+      function getMaxZ() {
+        if (!state.dayData || !state.dayData.freeboard.blocks.length) return 1;
+        return state.dayData.freeboard.blocks.reduce((max, b) => Math.max(max, b.z || 1), 1);
+      }
+
+      function getNextCardGeometry(type, clickX = null, clickY = null) {
+        const defaults = {
+          text: { w: 260, h: 150 },
+          checklist: { w: 250, h: 160 },
+          image: { w: 260, h: 200 },
+          sketch: { w: 280, h: 200 }
+        };
+        const size = defaults[type] || { w: 250, h: 150 };
+        const count = state.dayData ? state.dayData.freeboard.blocks.length : 0;
+        const x = clickX !== null ? Math.max(12, Math.round(clickX - size.w / 2)) : 20 + (count % 5) * 28;
+        const y = clickY !== null ? Math.max(12, Math.round(clickY - 24)) : 20 + (count % 5) * 28;
+        return { x, y, w: size.w, h: size.h, z: getMaxZ() + 1 };
+      }
+
+      function updateFreeboardBoardSize() {
+        const board = $('freeboard-board');
+        const scrollEl = $('freeboard-scroll');
+        if (!board || !scrollEl || !state.dayData) return;
+
+        let maxRight = scrollEl.clientWidth;
+        let maxBottom = scrollEl.clientHeight;
+        state.dayData.freeboard.blocks.forEach((b) => {
+          maxRight = Math.max(maxRight, (b.x || 0) + (b.w || 220) + 28);
+          maxBottom = Math.max(maxBottom, (b.y || 0) + (b.h || 140) + 28);
+        });
+        board.style.minWidth = `${maxRight}px`;
+        board.style.minHeight = `${maxBottom}px`;
+        const svg = $('freeboard-links-svg');
+        if (svg) {
+          svg.setAttribute('width', String(maxRight));
+          svg.setAttribute('height', String(maxBottom));
+        }
+      }
+
+      function bringCardToFront(block, cardEl) {
+        state.activeCardId = block.id;
+        const nextZ = getMaxZ() + 1;
+        block.z = nextZ;
+        cardEl.style.zIndex = String(nextZ);
+        document.querySelectorAll('#freeboard-blocks .fb-card.is-active').forEach((el) => {
+          el.classList.remove('is-active');
+        });
+        cardEl.classList.add('is-active');
+      }
+
+      function computeRectEdgePoint(rect, targetX, targetY, padding = 3) {
+        const cx = rect.x + rect.w / 2;
+        const cy = rect.y + rect.h / 2;
+        const dx = targetX - cx;
+        const dy = targetY - cy;
+        if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+          return { x: cx, y: cy };
+        }
+        const halfW = rect.w / 2 + padding;
+        const halfH = rect.h / 2 + padding;
+        const scaleX = Math.abs(dx) > 0.001 ? halfW / Math.abs(dx) : Infinity;
+        const scaleY = Math.abs(dy) > 0.001 ? halfH / Math.abs(dy) : Infinity;
+        const t = Math.min(scaleX, scaleY);
+        return { x: cx + dx * t, y: cy + dy * t };
+      }
+
+      function closeConnPopover() {
+        state.selectedConnId = null;
+        const pop = $('fb-conn-popover');
+        if (pop) pop.classList.remove('open');
+        document.querySelectorAll('#freeboard-links-layer .fb-conn-group.is-selected').forEach((el) => {
+          el.classList.remove('is-selected');
+        });
+      }
+
+      function openConnPopover(conn, midX, midY) {
+        state.selectedConnId = conn.id;
+        const pop = $('fb-conn-popover');
+        if (!pop) return;
+        pop.style.left = `${Math.max(90, midX)}px`;
+        pop.style.top = `${Math.max(40, midY)}px`;
+        pop.querySelectorAll('[data-conn-arrow]').forEach((btn) => {
+          btn.style.fontWeight = btn.dataset.connArrow === conn.arrow ? '700' : '400';
+          btn.style.backgroundColor = btn.dataset.connArrow === conn.arrow ? 'var(--bg-hover)' : 'transparent';
+        });
+        pop.classList.add('open');
+      }
+
+      function updateConnectModeUI() {
+        const btn = $('btn-fb-connect');
+        const pill = $('connect-style-pill');
+        const board = $('freeboard-board');
+        const preview = $('freeboard-link-preview');
+        if (btn) btn.classList.toggle('is-active-tool', state.connectMode);
+        if (pill) {
+          pill.classList.toggle('visible', state.connectMode);
+          pill.querySelectorAll('button').forEach((b) => {
+            b.classList.toggle('active', b.dataset.arrow === state.connectArrow);
+          });
+        }
+        if (board) board.classList.toggle('is-connect-mode', state.connectMode);
+        if (!state.connectMode && preview) preview.style.display = 'none';
+        document.querySelectorAll('#freeboard-blocks .fb-card').forEach((el) => {
+          el.classList.toggle('is-connect-source', state.connectMode && el.dataset.blockId === state.connectSourceId);
+        });
+      }
+
+      function setConnectMode(enabled, sourceId = null) {
+        state.connectMode = enabled;
+        state.connectSourceId = enabled ? sourceId : null;
+        if (enabled) closeConnPopover();
+        updateConnectModeUI();
+      }
+
+      function handleCardConnectClick(blockId) {
+        if (!state.connectSourceId) {
+          state.connectSourceId = blockId;
+          updateConnectModeUI();
+          showToast('接続先のカードをクリックしてください（Esc で解除）', 'info');
+          return;
+        }
+        if (state.connectSourceId === blockId) {
+          state.connectSourceId = null;
+          updateConnectModeUI();
+          return;
+        }
+        if (!Array.isArray(state.dayData.freeboard.connections)) {
+          state.dayData.freeboard.connections = [];
+        }
+        const existing = state.dayData.freeboard.connections.find(
+          (c) => (c.from === state.connectSourceId && c.to === blockId) || (c.from === blockId && c.to === state.connectSourceId)
+        );
+        if (existing) {
+          existing.from = state.connectSourceId;
+          existing.to = blockId;
+          existing.arrow = state.connectArrow;
+        } else {
+          state.dayData.freeboard.connections.push({
+            id: Data.generateId('conn'),
+            from: state.connectSourceId,
+            to: blockId,
+            arrow: state.connectArrow
+          });
+        }
+        state.connectSourceId = null;
+        const preview = $('freeboard-link-preview');
+        if (preview) preview.style.display = 'none';
+        updateConnectModeUI();
+        renderConnections();
+        scheduleSave();
+      }
+
+      function renderConnections() {
+        const layer = $('freeboard-links-layer');
+        if (!layer || !state.dayData) return;
+        layer.innerHTML = '';
+
+        const blocks = state.dayData.freeboard.blocks || [];
+        const connections = state.dayData.freeboard.connections || [];
+        const blockMap = new Map(blocks.map((b) => [b.id, b]));
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+
+        connections.forEach((conn) => {
+          const fromB = blockMap.get(conn.from);
+          const toB = blockMap.get(conn.to);
+          if (!fromB || !toB) return;
+
+          const fromCx = fromB.x + fromB.w / 2;
+          const fromCy = fromB.y + fromB.h / 2;
+          const toCx = toB.x + toB.w / 2;
+          const toCy = toB.y + toB.h / 2;
+
+          const p1 = computeRectEdgePoint(fromB, toCx, toCy, 3);
+          const p2 = computeRectEdgePoint(toB, fromCx, fromCy, 3);
+
+          const isSelected = conn.id === state.selectedConnId;
+          const g = document.createElementNS(SVG_NS, 'g');
+          g.setAttribute('class', `fb-conn-group${isSelected ? ' is-selected' : ''}`);
+          g.dataset.connId = conn.id;
+
+          const hit = document.createElementNS(SVG_NS, 'line');
+          hit.setAttribute('class', 'fb-conn-hit');
+          hit.setAttribute('x1', String(p1.x));
+          hit.setAttribute('y1', String(p1.y));
+          hit.setAttribute('x2', String(p2.x));
+          hit.setAttribute('y2', String(p2.y));
+
+          const line = document.createElementNS(SVG_NS, 'line');
+          line.setAttribute('class', 'fb-conn-line');
+          line.setAttribute('x1', String(p1.x));
+          line.setAttribute('y1', String(p1.y));
+          line.setAttribute('x2', String(p2.x));
+          line.setAttribute('y2', String(p2.y));
+
+          const endMarker = isSelected ? 'url(#fb-arrow-end-active)' : 'url(#fb-arrow-end)';
+          const startMarker = isSelected ? 'url(#fb-arrow-start-active)' : 'url(#fb-arrow-start)';
+          if (conn.arrow === 'end' || conn.arrow === 'both') line.setAttribute('marker-end', endMarker);
+          if (conn.arrow === 'both') line.setAttribute('marker-start', startMarker);
+
+          g.append(hit, line);
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.connectMode) return;
+            openConnPopover(conn, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+            renderConnections();
+          });
+          layer.appendChild(g);
+        });
+      }
+
+      function attachCardInteractions(cardEl, block, dragHandle, resizeHandle) {
+        const startDrag = (startEvent) => {
+          bringCardToFront(block, cardEl);
+          cardEl.classList.add('is-dragging');
+          const startX = startEvent.clientX;
+          const startY = startEvent.clientY;
+          const origX = block.x;
+          const origY = block.y;
+
+          const onMove = (ev) => {
+            const nx = Math.max(8, Math.round(origX + (ev.clientX - startX)));
+            const ny = Math.max(8, Math.round(origY + (ev.clientY - startY)));
+            block.x = nx;
+            block.y = ny;
+            cardEl.style.left = `${nx}px`;
+            cardEl.style.top = `${ny}px`;
+            renderConnections();
+          };
+
+          const onUp = () => {
+            cardEl.classList.remove('is-dragging');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            updateFreeboardBoardSize();
+            scheduleSave();
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        };
+
+        dragHandle.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (state.connectMode) {
+            handleCardConnectClick(block.id);
+            return;
+          }
+          startDrag(e);
+        });
+
+        cardEl.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (state.connectMode) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleCardConnectClick(block.id);
+            return;
+          }
+          if (e.target.closest('button, .fb-resize-handle, .fb-drag-handle, .todo-checkbox')) return;
+
+          bringCardToFront(block, cardEl);
+
+          const isTextInput = e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT';
+          if (isTextInput) {
+            if (document.activeElement === e.target) return;
+            const initX = e.clientX;
+            const initY = e.clientY;
+            let dragged = false;
+
+            const onCheckMove = (ev) => {
+              if (Math.hypot(ev.clientX - initX, ev.clientY - initY) >= 4) {
+                dragged = true;
+                window.removeEventListener('pointermove', onCheckMove);
+                window.removeEventListener('pointerup', onCheckUp);
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+                if (window.getSelection) window.getSelection().removeAllRanges();
+                startDrag(e);
+              }
+            };
+            const onCheckUp = () => {
+              window.removeEventListener('pointermove', onCheckMove);
+              window.removeEventListener('pointerup', onCheckUp);
+              if (!dragged) e.target.focus();
+            };
+            window.addEventListener('pointermove', onCheckMove);
+            window.addEventListener('pointerup', onCheckUp);
+            return;
+          }
+
+          e.preventDefault();
+          startDrag(e);
+        });
+
+        resizeHandle.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          bringCardToFront(block, cardEl);
+          cardEl.classList.add('is-resizing');
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origW = block.w;
+          const origH = block.h;
+
+          const onMove = (ev) => {
+            const nw = Math.max(140, Math.round(origW + (ev.clientX - startX)));
+            const nh = Math.max(84, Math.round(origH + (ev.clientY - startY)));
+            block.w = nw;
+            block.h = nh;
+            cardEl.style.width = `${nw}px`;
+            cardEl.style.height = `${nh}px`;
+            FontController.fitCardFont(cardEl);
+            renderConnections();
+          };
+
+          const onUp = () => {
+            cardEl.classList.remove('is-resizing');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            updateFreeboardBoardSize();
+            scheduleSave();
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      }
+
+      function renderFreeboard(focusBlockId = null) {
+        const container = $('freeboard-blocks');
+        const emptyHint = $('freeboard-empty-hint');
+        if (!container || !state.dayData) return;
+        container.innerHTML = '';
+
+        const blocks = state.dayData.freeboard.blocks || [];
+        if (emptyHint) {
+          emptyHint.style.display = blocks.length === 0 ? 'flex' : 'none';
+        }
+
+        blocks.forEach((block, idx) => {
+          if (typeof block.x !== 'number') block.x = 20 + (idx % 4) * 28;
+          if (typeof block.y !== 'number') block.y = 20 + (idx % 4) * 28;
+          if (typeof block.w !== 'number') block.w = 260;
+          if (typeof block.h !== 'number') block.h = 150;
+          if (typeof block.z !== 'number') block.z = idx + 1;
+
+          const cardEl = document.createElement('div');
+          cardEl.className = `fb-card${block.id === state.activeCardId ? ' is-active' : ''}`;
+          cardEl.dataset.blockId = block.id;
+          cardEl.style.left = `${block.x}px`;
+          cardEl.style.top = `${block.y}px`;
+          cardEl.style.width = `${block.w}px`;
+          cardEl.style.height = `${block.h}px`;
+          cardEl.style.zIndex = String(block.z);
+
+          const tools = document.createElement('div');
+          tools.className = 'fb-card-tools';
+
+          const dragHandle = document.createElement('div');
+          dragHandle.className = 'fb-drag-handle';
+          dragHandle.title = 'ドラッグして移動';
+          dragHandle.innerHTML = '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><circle cx="3.5" cy="3" r="1"/><circle cx="8.5" cy="3" r="1"/><circle cx="3.5" cy="6" r="1"/><circle cx="8.5" cy="6" r="1"/><circle cx="3.5" cy="9" r="1"/><circle cx="8.5" cy="9" r="1"/></svg>';
+          tools.appendChild(dragHandle);
+
+          const connBtn = document.createElement('button');
+          connBtn.type = 'button';
+          connBtn.className = 'btn btn-ghost btn-sm';
+          connBtn.style.minHeight = '22px';
+          connBtn.style.padding = '1px 5px';
+          connBtn.title = 'このカードから線・矢印をつなぐ';
+          connBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="11 5 19 5 19 13"/></svg>';
+          connBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setConnectMode(true, block.id);
+            showToast('接続先のカードをクリックしてください（Esc で解除）', 'info');
+          });
+          tools.appendChild(connBtn);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-ghost btn-sm';
+          delBtn.style.minHeight = '22px';
+          delBtn.style.padding = '1px 5px';
+          delBtn.title = 'カードを削除';
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.dayData.freeboard.blocks = state.dayData.freeboard.blocks.filter((b) => b.id !== block.id);
+            if (Array.isArray(state.dayData.freeboard.connections)) {
+              state.dayData.freeboard.connections = state.dayData.freeboard.connections.filter(
+                (c) => c.from !== block.id && c.to !== block.id
+              );
+            }
+            if (state.connectSourceId === block.id) state.connectSourceId = null;
+            closeConnPopover();
+            renderFreeboard();
+            scheduleSave();
+          });
+          tools.appendChild(delBtn);
+
+          const bodyEl = document.createElement('div');
+          bodyEl.className = 'fb-card-body';
+
+          if (block.type === 'text') {
+            const ta = document.createElement('textarea');
+            ta.className = 'fb-text-area';
+            ta.placeholder = '自由にメモを書く...';
+            ta.value = block.text || '';
+            ta.addEventListener('input', () => {
+              block.text = ta.value;
+              FontController.fitCardFont(cardEl);
+              scheduleSave();
+            });
+            bodyEl.appendChild(ta);
+            if (focusBlockId === block.id) {
+              setTimeout(() => ta.focus(), 30);
+            }
+          } else if (block.type === 'checklist') {
+            if (!Array.isArray(block.items)) block.items = [{ text: '', done: false }];
+            const listWrap = document.createElement('div');
+            listWrap.className = 'fb-checklist';
+
+            const renderItems = () => {
+              listWrap.innerHTML = '';
+              block.items.forEach((item, i) => {
+                const row = document.createElement('div');
+                row.className = `fb-check-row${item.done ? ' is-done' : ''}`;
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'todo-checkbox';
+                cb.checked = Boolean(item.done);
+                cb.addEventListener('change', () => {
+                  item.done = cb.checked;
+                  row.classList.toggle('is-done', item.done);
+                  scheduleSave();
+                });
+
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.className = 'fb-check-input';
+                inp.placeholder = '項目...';
+                inp.value = item.text || '';
+                inp.addEventListener('input', () => {
+                  item.text = inp.value;
+                  FontController.fitCardFont(cardEl);
+                  scheduleSave();
+                });
+
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'btn btn-ghost btn-sm';
+                rm.style.padding = '0 4px';
+                rm.style.minHeight = '18px';
+                rm.textContent = '×';
+                rm.addEventListener('click', (ev) => {
+                  ev.stopPropagation();
+                  block.items.splice(i, 1);
+                  if (block.items.length === 0) block.items.push({ text: '', done: false });
+                  renderItems();
+                  FontController.fitCardFont(cardEl);
+                  scheduleSave();
+                });
+
+                row.append(cb, inp, rm);
+                listWrap.appendChild(row);
+              });
+
+              const addBtn = document.createElement('button');
+              addBtn.type = 'button';
+              addBtn.className = 'btn btn-ghost btn-sm fb-check-add';
+              addBtn.textContent = '+ 項目を追加';
+              addBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                block.items.push({ text: '', done: false });
+                renderItems();
+                FontController.fitCardFont(cardEl);
+                scheduleSave();
+              });
+              listWrap.appendChild(addBtn);
+            };
+            renderItems();
+            bodyEl.appendChild(listWrap);
+          } else if (block.type === 'image' || block.type === 'sketch') {
+            const mediaWrap = document.createElement('div');
+            mediaWrap.className = 'fb-media-wrap';
+            const img = document.createElement('img');
+            img.className = 'fb-media-img';
+            img.src = block.dataUrl || '';
+            img.alt = block.type === 'sketch' ? '手描きスケッチ' : '写真';
+            img.draggable = false;
+            mediaWrap.appendChild(img);
+            bodyEl.appendChild(mediaWrap);
+          }
+
+          const resizeHandle = document.createElement('div');
+          resizeHandle.className = 'fb-resize-handle';
+          resizeHandle.title = 'ドラッグしてサイズ変更';
+          resizeHandle.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="9" y1="3" x2="3" y2="9"/><line x1="9" y1="6.5" x2="6.5" y2="9"/></svg>';
+
+          cardEl.append(tools, bodyEl, resizeHandle);
+          attachCardInteractions(cardEl, block, dragHandle, resizeHandle);
+          container.appendChild(cardEl);
+        });
+
+        updateFreeboardBoardSize();
+        renderConnections();
+        updateConnectModeUI();
+        requestAnimationFrame(() => FontController.recalculate('freeboard'));
+      }
+
+      function compressImageFile(file, maxDim = 960, quality = 0.82) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('画像の解析に失敗しました'));
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                const ratio = Math.min(maxDim / width, maxDim / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function addImageFromFile(file) {
+        try {
+          const dataUrl = await compressImageFile(file);
+          const geom = getNextCardGeometry('image');
+          const id = Data.generateId('img');
+          state.dayData.freeboard.blocks.push(Object.assign({ id, type: 'image', dataUrl }, geom));
+          renderFreeboard();
+          scheduleSave();
+          showToast('写真を貼り付けました', 'ok');
+        } catch (err) {
+          showToast(err.message || '写真の追加に失敗しました', 'err');
+        }
+      }
+
+      // ==================== SKETCH PAD ====================
+      const SketchPad = {
+        canvas: null,
+        ctx: null,
+        drawing: false,
+        color: '#333333',
+        lineWidth: 2,
+
+        init() {
+          this.canvas = $('sketch-canvas');
+          this.ctx = this.canvas.getContext('2d');
+
+          const getPos = (e) => {
+            const rect = this.canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          };
+
+          this.canvas.addEventListener('pointerdown', (e) => {
+            this.drawing = true;
+            this.canvas.setPointerCapture(e.pointerId);
+            const pos = getPos(e);
+            this.ctx.beginPath();
+            this.ctx.moveTo(pos.x, pos.y);
+            this.ctx.strokeStyle = this.color;
+            this.ctx.lineWidth = this.lineWidth;
+            this.ctx.lineCap = 'round';
+            this.ctx.lineJoin = 'round';
+          });
+
+          this.canvas.addEventListener('pointermove', (e) => {
+            if (!this.drawing) return;
+            const pos = getPos(e);
+            this.ctx.lineTo(pos.x, pos.y);
+            this.ctx.stroke();
+          });
+
+          const endDraw = () => { this.drawing = false; };
+          this.canvas.addEventListener('pointerup', endDraw);
+          this.canvas.addEventListener('pointercancel', endDraw);
+        },
+
+        open() {
+          openModal('modal-sketch');
+          requestAnimationFrame(() => {
+            const wrap = this.canvas.parentElement;
+            this.canvas.width = wrap.clientWidth || 460;
+            this.canvas.height = wrap.clientHeight || 280;
+            this.clear();
+          });
+        },
+
+        clear() {
+          if (!this.ctx) return;
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+      };
+
+      // ==================== MODALS ====================
+      function openModal(id) {
+        const el = $(id);
+        if (el) el.classList.add('open');
+      }
+
+      function closeModal(id) {
+        const el = $(id);
+        if (el) el.classList.remove('open');
+      }
+
+      // ==================== RENDER ALL ====================
+      function renderAll() {
+        renderHeader();
+        renderTodos();
+        renderTimelineEvents();
+        renderFreeboard();
+        FontController.applyControlsUI();
+        fitAppLayout();
+      }
+
+      // ==================== EVENT BINDINGS ====================
+      function bindEvents() {
+        // Receive GAS events from GWS Popup Window via postMessage
+        window.addEventListener('message', (e) => {
+          if (!e.data || e.data.type !== 'DAILY_NOTEBOOK_GAS_EVENTS') return;
+          try {
+            const count = applyGasEvents(e.data.payload);
+            closeModal('modal-sync');
+            showToast(`GWS認証経由で ${count} 件の予定を同期しました`, 'ok');
+          } catch (_) {
+            showToast('受信した予定データの形式が不正です', 'err');
+          }
+        });
+
+        // Date Navigation
+        $('btn-prev-day').addEventListener('click', () => navigateToDate(Data.shiftDate(state.currentDate, -1)));
+        $('btn-next-day').addEventListener('click', () => navigateToDate(Data.shiftDate(state.currentDate, 1)));
+        $('btn-today').addEventListener('click', () => navigateToDate(Data.getTodayStr()));
+
+        // Monthly Calendar Popup
+        $('btn-date-picker').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pop = $('calendar-popup');
+          const willOpen = !pop.classList.contains('open');
+          if (willOpen) renderCalendarPopup();
+          pop.classList.toggle('open', willOpen);
+        });
+
+        $('btn-cal-prev').addEventListener('click', () => {
+          state.calViewMonth -= 1;
+          if (state.calViewMonth < 0) { state.calViewMonth = 11; state.calViewYear -= 1; }
+          renderCalendarPopup();
+        });
+
+        $('btn-cal-next').addEventListener('click', () => {
+          state.calViewMonth += 1;
+          if (state.calViewMonth > 11) { state.calViewMonth = 0; state.calViewYear += 1; }
+          renderCalendarPopup();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!$('calendar-popup').contains(e.target) && !$('btn-date-picker').contains(e.target)) {
+            $('calendar-popup').classList.remove('open');
+          }
+          if (!$('export-dropdown').contains(e.target) && !$('btn-export-menu').contains(e.target)) {
+            $('export-dropdown').classList.remove('open');
+          }
+          if (!$('fb-conn-popover').contains(e.target) && !e.target.closest('.fb-conn-group')) {
+            if (state.selectedConnId) {
+              closeConnPopover();
+              renderConnections();
+            }
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (state.connectMode) setConnectMode(false);
+            if (state.selectedConnId) {
+              closeConnPopover();
+              renderConnections();
+            }
+            document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+          }
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+          bd.addEventListener('click', (e) => {
+            if (e.target === bd) bd.classList.remove('open');
+          });
+        });
+
+        // Todo Add
+        $('todo-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = $('todo-input');
+          const text = inp.value.trim();
+          if (!text) return;
+          state.dayData.todos.push({ id: Data.generateId('todo'), text, done: false });
+          inp.value = '';
+          renderTodos();
+          fitAppLayout();
+          scheduleSave();
+        });
+
+        // Timeline Event Add / Edit / Delete
+        $('btn-add-event').addEventListener('click', () => openEventModal());
+        $('btn-quick-gas-sync').addEventListener('click', () => triggerGasPopupSync());
+        $('form-event').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = $('ev-id').value;
+          const title = $('ev-title').value.trim();
+          const start = Data.clampTimeStr($('ev-start').value, '09:00');
+          const end = Data.clampTimeStr($('ev-end').value, '10:00');
+          const desc = $('ev-desc').value.trim();
+          if (!title) return;
+
+          if (id) {
+            const target = state.dayData.timeline.find((ev) => ev.id === id);
+            if (target) {
+              target.title = title;
+              target.start = start;
+              target.end = end;
+              target.desc = desc;
+            }
+          } else {
+            state.dayData.timeline.push({
+              id: Data.generateId('ev'),
+              title,
+              start,
+              end,
+              desc,
+              source: 'manual'
+            });
+          }
+          closeModal('modal-event');
+          renderTimelineEvents();
+          FontController.recalculate('timeline');
+          scheduleSave();
+        });
+
+        $('btn-ev-delete').addEventListener('click', () => {
+          const id = $('ev-id').value;
+          if (!id) return;
+          state.dayData.timeline = state.dayData.timeline.filter((ev) => ev.id !== id);
+          closeModal('modal-event');
+          renderTimelineEvents();
+          FontController.recalculate('timeline');
+          scheduleSave();
+        });
+
+        // Empty State Shortcuts
+        $('btn-empty-gas-sync').addEventListener('click', () => triggerGasPopupSync());
+
+        $('btn-empty-dummy').addEventListener('click', () => {
+          state.dayData.timeline = state.dayData.timeline.filter((e) => e.source !== 'dummy');
+          state.dayData.timeline.push(...Data.createDummyEvents());
+          renderTimelineEvents();
+          FontController.recalculate('timeline');
+          scheduleSave();
+          showToast('ダミー予定を5件読み込みました', 'ok');
+        });
+
+        $('btn-empty-sync').addEventListener('click', () => openSyncModal());
+        $('btn-calendar-sync').addEventListener('click', () => openSyncModal());
+
+        // Sync Modal Tabs
+        document.querySelectorAll('[data-sync-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.syncTab;
+            document.querySelectorAll('[data-sync-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `sync-tab-${tab}`));
+          });
+        });
+
+        // Sync Tab 1: Dummy
+        $('btn-load-dummy').addEventListener('click', () => {
+          state.dayData.timeline = state.dayData.timeline.filter((e) => e.source !== 'dummy');
+          state.dayData.timeline.push(...Data.createDummyEvents());
+          renderTimelineEvents();
+          FontController.recalculate('timeline');
+          scheduleSave();
+          closeModal('modal-sync');
+          showToast('サンプル予定5件を読み込みました', 'ok');
+        });
+
+        $('btn-clear-dummy').addEventListener('click', () => {
+          state.dayData.timeline = state.dayData.timeline.filter((e) => e.source !== 'dummy');
+          renderTimelineEvents();
+          scheduleSave();
+          showToast('ダミー予定をクリアしました', 'info');
+        });
+
+        // Sync Tab 2: ICS File / URL
+        $('btn-pick-ics').addEventListener('click', () => $('input-ics-file').click());
+        $('input-ics-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = Data.parseIcsForDate(text, state.currentDate);
+            state.dayData.timeline = state.dayData.timeline.filter((ev) => ev.source !== 'ics');
+            state.dayData.timeline.push(...parsed);
+            renderTimelineEvents();
+            scheduleSave();
+            closeModal('modal-sync');
+            showToast(`ICS から ${parsed.length} 件の予定を読み込みました`, 'ok');
+          } catch (_) {
+            showToast('ICS ファイルの解析に失敗しました', 'err');
+          }
+        });
+
+        $('btn-fetch-ics').addEventListener('click', async () => {
+          const url = $('ics-url-input').value.trim();
+          if (!url) return;
+          state.settings.icsUrl = url;
+          Data.saveSettings(state.settings);
+          try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const text = await res.text();
+            const parsed = Data.parseIcsForDate(text, state.currentDate);
+            state.dayData.timeline = state.dayData.timeline.filter((ev) => ev.source !== 'ics');
+            state.dayData.timeline.push(...parsed);
+            renderTimelineEvents();
+            scheduleSave();
+            closeModal('modal-sync');
+            showToast(`ICS URL から ${parsed.length} 件を取得しました`, 'ok');
+          } catch (_) {
+            showToast('CORS 制限等で取得できませんでした。ローカル .ics 読込か GAS 連携をお試しください。', 'warn');
+          }
+        });
+
+        // Sync Tab 3: GAS (Normal + JSONP Fallback + GWS Popup + Manual Paste)
+        $('btn-copy-gas').addEventListener('click', () => {
+          const ok = copyTextSafe($('gas-code-template').textContent);
+          showToast(ok ? 'GWS対応版 Code.gs をコピーしました' : 'コピーに失敗しました', ok ? 'ok' : 'err');
+        });
+
+        $('btn-gas-sync').addEventListener('click', async () => {
+          const url = $('gas-url-input').value.trim();
+          if (!url) {
+            showToast('GAS のウェブアプリ URL を入力してください', 'warn');
+            return;
+          }
+          if (url.endsWith('/dev')) {
+            showToast('テスト用URL（/dev）ではなく、デプロイ後の末尾 /exec のURLを指定してください', 'warn');
+            return;
+          }
+          state.settings.gasUrl = url;
+          Data.saveSettings(state.settings);
+
+          try {
+            const sep = url.includes('?') ? '&' : '?';
+            const res = await fetch(`${url}${sep}date=${encodeURIComponent(state.currentDate)}`, { redirect: 'follow' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const count = applyGasEvents(data);
+            closeModal('modal-sync');
+            showToast(`GAS から ${count} 件の予定を同期しました`, 'ok');
+          } catch (_) {
+            // Automatic JSONP fallback for CORS/redirect restriction
+            try {
+              const data = await fetchGasViaJsonp(url, state.currentDate);
+              const count = applyGasEvents(data);
+              closeModal('modal-sync');
+              showToast(`GAS（JSONP）から ${count} 件の予定を同期しました`, 'ok');
+            } catch (__) {
+              showToast('GWS のアクセス制限により直接取得できませんでした。右隣の「GWS認証で同期（別窓）」をお試しください。', 'warn');
+            }
+          }
+        });
+
+        $('btn-gas-popup-sync').addEventListener('click', () => {
+          triggerGasPopupSync($('gas-url-input').value.trim());
+        });
+
+        $('btn-gas-paste-import').addEventListener('click', () => {
+          const raw = $('gas-json-paste').value.trim();
+          if (!raw) {
+            showToast('JSON テキストを貼り付けてください', 'warn');
+            return;
+          }
+          try {
+            const parsed = JSON.parse(raw);
+            const count = applyGasEvents(parsed);
+            $('gas-json-paste').value = '';
+            closeModal('modal-sync');
+            showToast(`JSON から ${count} 件の予定を取り込みました`, 'ok');
+          } catch (_) {
+            showToast('JSON の形式が正しくありません', 'err');
+          }
+        });
+
+        // Sync Tab 4: Google Calendar API
+        $('btn-gcal-save').addEventListener('click', () => {
+          state.settings.gcalClientId = $('gcal-client-id').value.trim();
+          state.settings.gcalCalendarId = $('gcal-calendar-id').value.trim() || 'primary';
+          state.settings.gcalAccessToken = $('gcal-access-token').value.trim();
+          Data.saveSettings(state.settings);
+          showToast('Google Calendar API 設定を保存しました', 'ok');
+        });
+
+        $('btn-gcal-sync').addEventListener('click', async () => {
+          const calId = $('gcal-calendar-id').value.trim() || 'primary';
+          const token = $('gcal-access-token').value.trim();
+          state.settings.gcalClientId = $('gcal-client-id').value.trim();
+          state.settings.gcalCalendarId = calId;
+          state.settings.gcalAccessToken = token;
+          Data.saveSettings(state.settings);
+
+          if (!token) {
+            showToast('サンドボックス内では OAuth ポップアップが制限されるため、Access Token を入力するか GAS 連携をご利用ください。', 'warn');
+            return;
+          }
+          try {
+            const dt = Data.parseDateStr(state.currentDate);
+            const timeMin = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 0, 0, 0).toISOString();
+            const timeMax = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 23, 59, 59).toISOString();
+            const apiUrl = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?singleEvents=true&orderBy=startTime&timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`;
+            const res = await fetch(apiUrl, { headers: { Authorization: `Bearer ${token}` } });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            const mapped = (json.items || []).map((item) => {
+              const stDt = item.start && item.start.dateTime ? new Date(item.start.dateTime) : null;
+              const enDt = item.end && item.end.dateTime ? new Date(item.end.dateTime) : null;
+              return {
+                id: Data.generateId('gcal'),
+                start: stDt ? `${String(stDt.getHours()).padStart(2, '0')}:${String(stDt.getMinutes()).padStart(2, '0')}` : '06:00',
+                end: enDt ? `${String(enDt.getHours()).padStart(2, '0')}:${String(enDt.getMinutes()).padStart(2, '0')}` : '07:00',
+                title: item.summary || '(無題)',
+                desc: item.description || '',
+                source: 'gcal'
+              };
+            });
+            state.dayData.timeline = state.dayData.timeline.filter((ev) => ev.source !== 'gcal');
+            state.dayData.timeline.push(...mapped);
+            renderTimelineEvents();
+            scheduleSave();
+            closeModal('modal-sync');
+            showToast(`Google Calendar から ${mapped.length} 件同期しました`, 'ok');
+          } catch (_) {
+            showToast('Google Calendar API 同期に失敗しました。トークンの有効期限等をご確認ください。', 'err');
+          }
+        });
+
+        // Independent Font Controls
+        document.querySelectorAll('.mode-pill button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pane = btn.dataset.pane;
+            const mode = btn.dataset.mode;
+            if (pane === 'timeline') state.settings.timelineFont.mode = mode;
+            else state.settings.freeboardFont.mode = mode;
+            Data.saveSettings(state.settings);
+            FontController.applyControlsUI();
+            FontController.recalculate(pane);
+          });
+        });
+
+        document.querySelectorAll('.font-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pane = btn.dataset.pane;
+            const size = Number(btn.dataset.size);
+            if (pane === 'timeline') state.settings.timelineFont.size = size;
+            else state.settings.freeboardFont.size = size;
+            Data.saveSettings(state.settings);
+            FontController.applyControlsUI();
+            FontController.recalculate(pane);
+          });
+        });
+
+        $('tl-font-slider').addEventListener('input', (e) => {
+          state.settings.timelineFont.size = Number(e.target.value);
+          Data.saveSettings(state.settings);
+          FontController.recalculate('timeline');
+        });
+
+        $('fb-font-slider').addEventListener('input', (e) => {
+          state.settings.freeboardFont.size = Number(e.target.value);
+          Data.saveSettings(state.settings);
+          FontController.recalculate('freeboard');
+        });
+
+        // Freeboard Toolbar Actions
+        $('btn-fb-add-text').addEventListener('click', () => {
+          const geom = getNextCardGeometry('text');
+          const id = Data.generateId('txt');
+          state.dayData.freeboard.blocks.push(Object.assign({ id, type: 'text', text: '' }, geom));
+          renderFreeboard(id);
+          scheduleSave();
+        });
+
+        $('btn-fb-add-check').addEventListener('click', () => {
+          const geom = getNextCardGeometry('checklist');
+          const id = Data.generateId('chk');
+          state.dayData.freeboard.blocks.push(Object.assign({ id, type: 'checklist', items: [{ text: '', done: false }] }, geom));
+          renderFreeboard();
+          scheduleSave();
+        });
+
+        $('btn-fb-add-image').addEventListener('click', () => $('input-fb-image').click());
+        $('input-fb-image').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (file) addImageFromFile(file);
+        });
+
+        $('btn-fb-add-sketch').addEventListener('click', () => SketchPad.open());
+
+        // Sketch Modal Controls
+        $('sketch-colors').querySelectorAll('.color-swatch').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            $('sketch-colors').querySelectorAll('.color-swatch').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            SketchPad.color = btn.dataset.color;
+          });
+        });
+        $('sketch-width').addEventListener('input', (e) => { SketchPad.lineWidth = Number(e.target.value); });
+        $('btn-sketch-clear').addEventListener('click', () => SketchPad.clear());
+        $('btn-sketch-save').addEventListener('click', () => {
+          const dataUrl = SketchPad.canvas.toDataURL('image/png');
+          const geom = getNextCardGeometry('sketch');
+          const id = Data.generateId('skt');
+          state.dayData.freeboard.blocks.push(Object.assign({ id, type: 'sketch', dataUrl }, geom));
+          closeModal('modal-sketch');
+          renderFreeboard();
+          scheduleSave();
+          showToast('手描きスケッチを追加しました', 'ok');
+        });
+
+        // Tidy / Auto-arrange Cards
+        $('btn-fb-tidy').addEventListener('click', () => {
+          const blocks = state.dayData.freeboard.blocks || [];
+          if (blocks.length === 0) return;
+          const boardW = Math.max(320, $('freeboard-scroll').clientWidth - 24);
+          let curX = 16;
+          let curY = 16;
+          let rowH = 0;
+          blocks.forEach((b) => {
+            if (curX + b.w > boardW && curX > 16) {
+              curX = 16;
+              curY += rowH + 14;
+              rowH = 0;
+            }
+            b.x = curX;
+            b.y = curY;
+            curX += b.w + 14;
+            rowH = Math.max(rowH, b.h);
+          });
+          renderFreeboard();
+          scheduleSave();
+        });
+
+        // Double-click Freeboard -> Create Text Card
+        $('freeboard-board').addEventListener('dblclick', (e) => {
+          if (state.connectMode) return;
+          if (e.target.closest('.fb-card') || e.target.closest('.fb-conn-group') || e.target.closest('.fb-conn-popover')) return;
+          const rect = $('freeboard-board').getBoundingClientRect();
+          const geom = getNextCardGeometry('text', e.clientX - rect.left, e.clientY - rect.top);
+          const id = Data.generateId('txt');
+          state.dayData.freeboard.blocks.push(Object.assign({ id, type: 'text', text: '' }, geom));
+          renderFreeboard(id);
+          scheduleSave();
+        });
+
+        // Connect Mode Preview Line
+        $('freeboard-board').addEventListener('pointermove', (e) => {
+          const preview = $('freeboard-link-preview');
+          if (!preview) return;
+          if (!state.connectMode || !state.connectSourceId || !state.dayData) {
+            preview.style.display = 'none';
+            return;
+          }
+          const src = state.dayData.freeboard.blocks.find((b) => b.id === state.connectSourceId);
+          if (!src) { preview.style.display = 'none'; return; }
+          const rect = $('freeboard-board').getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const p1 = computeRectEdgePoint(src, mx, my, 3);
+          preview.setAttribute('x1', String(p1.x));
+          preview.setAttribute('y1', String(p1.y));
+          preview.setAttribute('x2', String(mx));
+          preview.setAttribute('y2', String(my));
+          preview.style.display = 'block';
+        });
+
+        // Connect Mode Toolbar & Arrow Style Pill
+        $('btn-fb-connect').addEventListener('click', () => {
+          const next = !state.connectMode;
+          setConnectMode(next, null);
+          if (next) showToast('接続モード：2枚のカードを順にクリックして結びます（Esc で解除）', 'info');
+        });
+
+        $('connect-style-pill').querySelectorAll('button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.connectArrow = btn.dataset.arrow;
+            updateConnectModeUI();
+          });
+        });
+
+        // Connection Popover Actions
+        $('fb-conn-popover').querySelectorAll('[data-conn-arrow]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const conn = (state.dayData.freeboard.connections || []).find((c) => c.id === state.selectedConnId);
+            if (!conn) return;
+            conn.arrow = btn.dataset.connArrow;
+            renderConnections();
+            const pop = $('fb-conn-popover');
+            openConnPopover(conn, parseFloat(pop.style.left) || 120, parseFloat(pop.style.top) || 80);
+            scheduleSave();
+          });
+        });
+
+        $('btn-conn-reverse').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const conn = (state.dayData.freeboard.connections || []).find((c) => c.id === state.selectedConnId);
+          if (!conn) return;
+          const tmp = conn.from;
+          conn.from = conn.to;
+          conn.to = tmp;
+          renderConnections();
+          scheduleSave();
+        });
+
+        $('btn-conn-delete').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!state.selectedConnId) return;
+          state.dayData.freeboard.connections = (state.dayData.freeboard.connections || []).filter(
+            (c) => c.id !== state.selectedConnId
+          );
+          closeConnPopover();
+          renderConnections();
+          scheduleSave();
+        });
+
+        // Clipboard Image Paste (Ctrl/Cmd+V)
+        document.addEventListener('paste', (e) => {
+          const items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (const item of items) {
+            if (item.type && item.type.startsWith('image/')) {
+              const file = item.getAsFile();
+              if (file) {
+                e.preventDefault();
+                addImageFromFile(file);
+                break;
+              }
+            }
+          }
+        });
+
+        // Export Dropdown & Actions
+        $('btn-export-menu').addEventListener('click', (e) => {
+          e.stopPropagation();
+          $('export-dropdown').classList.toggle('open');
+        });
+
+        $('btn-export-json').addEventListener('click', () => {
+          $('export-dropdown').classList.remove('open');
+          triggerDownload(`${state.currentDate}.json`, JSON.stringify(state.dayData, null, 2), 'application/json');
+          showToast(`${state.currentDate}.json を書き出しました`, 'ok');
+        });
+
+        $('btn-export-md').addEventListener('click', () => {
+          $('export-dropdown').classList.remove('open');
+          const md = Data.exportDayToMarkdown(state.dayData);
+          triggerDownload(`${state.currentDate}.md`, md, 'text/markdown;charset=utf-8');
+          showToast(`${state.currentDate}.md を書き出しました`, 'ok');
+        });
+
+        // Import JSON / Markdown
+        $('btn-import-file').addEventListener('click', () => $('input-import-file').click());
+        $('input-import-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const text = await file.text();
+            let imported = null;
+            if (file.name.toLowerCase().endsWith('.json')) {
+              imported = Data.validateDayData(JSON.parse(text), state.currentDate);
+            } else {
+              imported = Data.parseMarkdownToDay(text, state.currentDate);
+            }
+            state.currentDate = imported.date;
+            state.dayData = imported;
+            await Data.saveDay(imported);
+            renderAll();
+            showToast(`${file.name} を読み込みました`, 'ok');
+          } catch (_) {
+            showToast('ファイルの読み込みに失敗しました（形式をご確認ください）', 'err');
+          }
+        });
+
+        // Local Folder Sync (FSA + Fallback)
+        $('btn-folder-sync').addEventListener('click', async () => {
+          const res = await Data.connectFolderFSA();
+          if (res.supported) {
+            if (res.aborted) return;
+            if (res.ok) {
+              renderHeader();
+              await navigateToDate(state.currentDate);
+              showToast(`フォルダ「${res.name}」を連携しました（${res.count}件検出）`, 'ok');
+            }
+          } else {
+            $('input-folder-fallback').click();
+          }
+        });
+
+        $('input-folder-fallback').addEventListener('change', async (e) => {
+          const files = e.target.files;
+          if (!files || files.length === 0) return;
+          const res = Data.indexFallbackFiles(files);
+          e.target.value = '';
+          renderHeader();
+          await navigateToDate(state.currentDate);
+          showToast(`フォルダ「${res.name}」から ${res.count} 件の日付ファイルを読み込みました`, 'ok');
+        });
+
+        // Window Resize Observer
+        window.addEventListener('resize', () => fitAppLayout());
+        if (typeof ResizeObserver === 'function') {
+          const ro = new ResizeObserver(() => fitAppLayout());
+          ro.observe($('paper-sheet'));
+        }
+      }
+
+      function openSyncModal() {
+        $('ics-url-input').value = state.settings.icsUrl || '';
+        $('gas-url-input').value = state.settings.gasUrl || '';
+        $('gcal-client-id').value = state.settings.gcalClientId || '';
+        $('gcal-calendar-id').value = state.settings.gcalCalendarId || 'primary';
+        $('gcal-access-token').value = state.settings.gcalAccessToken || '';
+        openModal('modal-sync');
+      }
+
+      // ==================== INITIALIZATION ====================
+      async function init() {
+        renderTimelineGrid();
+        SketchPad.init();
+        bindEvents();
+        await navigateToDate(state.currentDate);
+      }
+
+      window.DailyNotebookUI = { init, navigateToDate, renderAll, fitAppLayout };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
